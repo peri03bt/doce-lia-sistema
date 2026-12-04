@@ -1,18 +1,27 @@
 # Doce Lia · sistema (UC3 · Programador Web · Senac)
 
-Projeto Django da Doce Lia no ponto de **início do Encontro 14**. O projeto já vem com:
-- **Dois apps:** `loja` (as páginas da loja) e `cardapio` (o cardápio), os dois registrados no `settings.py`.
-- **Sete páginas prontas**, todas com o **Design System** da Doce Lia.
-- **Login** da área da Dona Lia.
-- **Banco** com as migrações do Django aplicadas.
-
-**Fica para hoje:** os `models.py` (a classe `Produto`) e o `admin.py`. Eles vêm como o `startapp` cria: quase vazios.
+Projeto Django da Doce Lia, loja fictícia de doces artesanais. O projeto vem com:
+- **Dois apps:** `cardapio` (o `Produto` e a página do cardápio) e `loja` (encomenda, pedidos e as demais páginas).
+- **Encomenda gravada no banco:** formulário com as regras de data, limite de bolos de festa e taxa de entrega, e a página de confirmação.
+- **Área da Dona Lia** com login: a página Pedidos lista as encomendas do banco.
+- **Admin** para cadastrar produtos (com foto) e acompanhar as encomendas.
+- **Design System** com toast nas mensagens e máscara nos campos de formulário.
+- **Testes** (`python manage.py test`) e as regras do projeto no `CLAUDE.md` e em `docs/`.
 
 ---
 
 ## 1. Coloque o projeto no seu computador
 
-1. Extraia o `.zip` numa pasta sua (ex.: `Documentos\uc3`).
+Repositório da turma: **https://github.com/peri03bt/doce-lia-sistema**
+
+Escolha um jeito de pegar o projeto:
+- **Só baixar:** no repositório, botão verde **Code › Download ZIP**. Não precisa de conta no GitHub.
+- **Clonar com o git:** `git clone https://github.com/peri03bt/doce-lia-sistema.git`
+- **Ter a sua cópia no GitHub:** botão **Use this template › Create a new repository**, na sua conta. Você mexe à vontade na sua cópia; o repositório da turma não muda.
+
+Dúvida ou erro no projeto: abra uma **Issue** no repositório. Conversa da turma (perguntas, mostrar o que fez): aba **Discussions**.
+
+1. Extraia o `.zip` numa pasta sua (ex.: `Documentos\uc3`). Quem clonou já tem a pasta.
 2. No VS Code: **Arquivo › Abrir Pasta** e escolha `doce-lia-sistema` (a pasta onde está o `manage.py`).
 3. Abra um terminal **cmd** no VS Code (no `+` do terminal, escolha *Command Prompt*).
 
@@ -43,7 +52,7 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-O `check` diz `no issues (0 silenced)`; o `migrate` diz `No migrations to apply.` (o banco já vem pronto). Abra as páginas da tabela abaixo.
+O `check` diz `no issues (0 silenced)`; o `migrate` cria o `db.sqlite3` e aplica as migrações (o banco não vem no repositório: cada um gera o seu). Abra as páginas da tabela abaixo.
 
 ## 5. Crie o seu superusuário
 
@@ -69,17 +78,19 @@ Usuário inventado, e-mail só Enter, senha inventada e guardada fora do código
 | `/contas/login/` | Entrar | Django (auth) | Login com o superusuário |
 | `/pedidos/` | Pedidos | loja | Área da Dona Lia: lista as encomendas do banco, a mais nova primeiro; só abre com login (`LoginRequiredMixin`) |
 | `/design-system/` | Design System | loja | Cores, fontes, botões, cartões, formulário e tabela |
-| `/admin/` | Admin | Django | Cadastro pelo admin (o Produto entra hoje) |
+| `/admin/` | Admin | Django | Cadastro de produtos (com foto) e das encomendas |
 | qualquer outro | 404 | — | Página de erro da Doce Lia (aparece só com `DEBUG = False`) |
 
 ## O Design System
 
-Tudo o que dá a cara do site mora em **`static/css/ds.css`**:
+Tudo o que dá a cara do site mora em `static/css/` e `static/js/`:
 
-- **Tokens no `:root`:** cores (`--cor-principal`, `--cor-destaque`...), fontes, espaços (`--esp-4`...) e cantos (`--raio`).
-- **Componentes:** `.btn`, `.btn--secundario`, `.cartao`, `.selo`, `.alerta`, `.campo`, `.tabela`, `.grade`, `.filtros`.
+- **`tokens.css`:** as decisões de design: cores (`--cor-principal`, `--cor-destaque`...), fontes, espaços (`--esp-4`...), cantos (`--raio`) e sombras.
+- **`ds.css`:** os componentes `.btn`, `.btn--secundario`, `.cartao`, `.selo`, `.alerta`, `.campo`, `.tabela`, `.grade`, `.filtros`.
+- **`toast.css` e `js/toast.js`:** o aviso que aparece no canto da tela. Toda mensagem do sistema (encomenda enviada, login, erro) vira toast.
+- **`js/mascaras.js`:** a máscara dos campos com formato, como o telefone `(11) 91234-5678`.
 
-Para pôr a cara da sua agência, **não mexa no ds.css**: mude as variáveis ou cole o CSS da UC2 em **`static/css/estilo.css`**, que carrega depois e tem a palavra final. Veja tudo funcionando em `/design-system/`.
+Para pôr a cara da sua agência, **não mexa no tokens.css nem no ds.css**: mude as variáveis ou cole o CSS da UC2 em **`static/css/estilo.css`**, que carrega depois e tem a palavra final. Veja tudo funcionando em `/design-system/`.
 
 ## O caminho de cada pedido
 
@@ -95,38 +106,43 @@ todas as páginas: {% extends "base.html" %} → partials/_navbar.html + _footer
 
 ```
 doce-lia-sistema/
-├── manage.py · requirements.txt · db.sqlite3 · rodar_sql.py
+├── manage.py · requirements.txt · rodar_sql.py
 ├── README.md · COMANDOS-DJANGO.md · CLAUDE.md (regras do projeto)
 ├── docs/                  ← regras-de-negocio.md e adr/ (decisões)
 ├── config/
-│   ├── settings.py        ← apps loja e cardapio, templates, static, login
+│   ├── settings.py        ← apps loja e cardapio, templates, static, media, login, mensagens
 │   └── urls.py            ← admin/, contas/, cardapio/ e o include da loja
-├── loja/
-│   ├── views.py · urls.py
-│   ├── models.py          ← hoje
-│   ├── admin.py           ← hoje
-│   └── templates/loja/    ← inicio, encomenda, sobre, pedidos, design_system
 ├── cardapio/
-│   ├── views.py · urls.py
-│   ├── models.py          ← hoje
-│   ├── admin.py           ← hoje
+│   ├── models.py          ← Produto
+│   ├── choices.py         ← Categoria
+│   ├── admin.py · views.py · urls.py · signals.py · tests.py
+│   ├── management/commands/limpar_imagens_orfas.py
 │   └── templates/cardapio/cardapio.html
+├── loja/
+│   ├── models.py          ← Encomenda e ItemEncomenda
+│   ├── choices.py         ← forma, zona, taxa, status e tamanho do bolo
+│   ├── regras.py · conferir.py  ← as regras de negócio
+│   ├── forms.py · formatos.py   ← formulários e a conferência do telefone
+│   ├── admin.py · views.py · urls.py · tests.py
+│   └── templates/loja/    ← inicio, encomenda, encomenda_ok, sobre, pedidos, design_system
 ├── templates/
-│   ├── base.html
-│   ├── 404.html
+│   ├── base.html · 404.html
 │   ├── partials/_navbar.html · _footer.html
-│   └── registration/login.html
+│   ├── registration/login.html
+│   └── admin/base_site.html
 └── static/
-    ├── css/ds.css         ← o Design System
-    ├── css/estilo.css     ← a cara da sua agência
+    ├── css/tokens.css · ds.css · toast.css · estilo.css · admin.css
+    ├── js/toast.js · mascaras.js
     └── img/logo.svg · pote.svg · festa.svg · sao_joao.svg
 ```
 
-A pasta `.venv` **não vem no zip**: cada um cria a sua no passo 3.
+Não vêm no repositório: a pasta `.venv` (cada um cria a sua no passo 3), o `db.sqlite3` (o `migrate` cria) e a pasta `media/` (as fotos que você cadastrar no admin).
 
-## Hoje (Encontro 14): onde mora o Produto?
+## Onde mora cada coisa
 
-O Produto é do cardápio, então a classe vai em **`cardapio/models.py`** e é registrada em **`cardapio/admin.py`**. A tabela que o `migrate` cria se chama **`cardapio_produto`** (app + model). Nos slides do Encontro 14 aparece `loja_produto` porque, lá, o model estava no app loja: o nome muda, o caminho é o mesmo.
+- **Produto:** é do cardápio, então mora em **`cardapio/models.py`**, e a tabela se chama **`cardapio_produto`** (app + model). Banco novo vem sem produtos: cadastre alguns no `/admin/` para o cardápio e a página inicial aparecerem cheios. Produto sem foto mostra o desenho da categoria.
+- **Encomenda:** mora em **`loja/models.py`**, com os itens em `ItemEncomenda`. As regras (data mínima, limite de 6 bolos de festa por dia, taxa por zona) estão em `loja/regras.py` e `loja/conferir.py`, explicadas em `docs/regras-de-negocio.md`.
+- **Opções** (categoria, forma, zona, status, tamanho): sempre no `choices.py` do app.
 
 ---
 
