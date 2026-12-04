@@ -1,0 +1,36 @@
+# Ajuda: guia do professor E18
+"""Confere a data da encomenda contra o produto (RN01, RN02, RN03, RN07).
+
+No E17 este arquivo lia o request.POST campo a campo. No E18 os formulários
+(forms.py) fazem essa parte; aqui fica o que depende do produto e do banco.
+"""
+from datetime import date
+
+from cardapio.choices import Categoria
+
+from .models import bolos_de_festa_no_dia
+from .regras import LIMITE_FESTA_POR_DIA, cabe_no_dia, data_valida, dias_minimos, epoca_sao_joao
+
+
+def erros_de_data(produto, data_entrega, quantidade, hoje=None):
+    hoje = hoje or date.today()
+    erros = []
+    if produto.so_sao_joao and not epoca_sao_joao(data_entrega):
+        erros.append(f"{produto.nome} só pode ser entregue em maio ou junho.")
+    elif not data_valida(produto.categoria, data_entrega, hoje):
+        minimo = dias_minimos(produto.categoria, data_entrega)
+        erros.append(f"{produto.nome}: a entrega precisa de pelo menos {minimo} dia(s) de antecedência.")
+    if produto.categoria == Categoria.FESTA:
+        ja = bolos_de_festa_no_dia(data_entrega)
+        if not cabe_no_dia(ja, quantidade):
+            erros.append(f"Já temos {ja} bolo(s) de festa nesse dia; o limite é {LIMITE_FESTA_POR_DIA}.")
+    return erros
+
+
+def data_aceita(form, item):
+    """Marca os erros no campo da data. Devolve True se está tudo certo."""
+    erros = erros_de_data(item.cleaned_data["produto"], form.cleaned_data["data_entrega"],
+                          item.cleaned_data["quantidade"])
+    for erro in erros:
+        form.add_error("data_entrega", erro)
+    return not erros

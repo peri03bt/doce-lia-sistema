@@ -1,0 +1,42 @@
+/* tokens.css · as decisões de design da Doce Lia (cores, fontes, espaços, formas)
+   Fonte única: o site (ds.css) e o admin (admin.css) leem daqui. */
+
+/* ---------- 1. Tokens: as decisões de design ---------- */
+:root {
+  /* cores */
+  --cor-principal: #8B3A62;        /* vinho: cabeçalho, títulos, botão principal */
+  --cor-principal-escura: #6E2C4D; /* vinho escuro: botão com o mouse em cima */
+  --cor-destaque: #F4A259;         /* laranja: selos, links ativos, chamadas */
+  --cor-fundo: #FFF8F0;            /* creme: fundo das páginas */
+  --cor-superficie: #FFFFFF;       /* branco: cartões e formulários */
+  --cor-texto: #3B2F2F;            /* marrom quase preto: texto */
+  --cor-texto-suave: #7A6A66;      /* texto de apoio */
+  --cor-borda: #EADBD0;            /* linhas e bordas */
+  --cor-sucesso: #2E7D4F;
+  --cor-erro: #B3261E;
+
+  /* tipografia */
+  --fonte-titulo: "Fraunces", Georgia, "Times New Roman", serif;
+  --fonte-texto: "Nunito", "Segoe UI", Arial, sans-serif;
+  --texto-p: 0.9rem;
+  --texto-m: 1rem;
+  --texto-g: 1.25rem;
+  --titulo-m: 1.75rem;
+  --titulo-g: 2.5rem;
+
+  /* espaços (sempre múltiplos de 4px) */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-12: 48px;
+
+  /* formas */
+  --raio: 14px;
+  --raio-pilula: 999px;
+  --sombra: 0 2px 10px rgba(59, 47, 47, 0.08);
+  --sombra-flutuante: 0 18px 40px -14px rgba(59, 47, 47, 0.32), 0 3px 10px rgba(59, 47, 47, 0.07); /* o que flutua sobre a página: toast */
+  --largura-max: 1040px;
+}

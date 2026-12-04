@@ -1,0 +1,112 @@
+/* Ajuda: ninguém */
+/* ds.css · o Design System da Doce Lia
+   Todas as cores, fontes, espaços e componentes do site moram aqui.
+   Quer mudar a cara do site? Troque as variáveis do :root em tokens.css, e todas as páginas mudam juntas.
+   Veja tudo funcionando em /design-system/. */
+
+@import url("tokens.css");
+@import url("toast.css"); /* o toast mora num arquivo próprio porque o admin também usa */
+
+/* ---------- 1. Tokens: moram em tokens.css (o admin usa os mesmos) ---------- */
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--fonte-texto);
+  font-size: var(--texto-m);
+  line-height: 1.6;
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+main { flex: 1; }
+h1, h2, h3 { font-family: var(--fonte-titulo); color: var(--cor-principal); line-height: 1.15; margin: 0 0 var(--esp-3); }
+h1 { font-size: var(--titulo-g); }
+h2 { font-size: var(--titulo-m); }
+h3 { font-size: var(--texto-g); }
+p { margin: 0 0 var(--esp-3); }
+a { color: var(--cor-principal); }
+img { max-width: 100%; display: block; }
+
+/* ---------- 3. Layout ---------- */
+.container { max-width: var(--largura-max); margin: 0 auto; padding: 0 var(--esp-6); }
+.secao { padding: var(--esp-12) 0; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--esp-6); }
+.pilha > * + * { margin-top: var(--esp-4); }
+.centro { text-align: center; }
+.suave { color: var(--cor-texto-suave); }
+
+/* ---------- 4. Navbar e rodapé ---------- */
+.topo { background: var(--cor-principal); }
+.topo .container { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); padding-top: var(--esp-3); padding-bottom: var(--esp-3); }
+.logo { display: flex; align-items: center; gap: var(--esp-2); color: #fff; text-decoration: none; font-family: var(--fonte-titulo); font-size: 1.5rem; font-weight: 700; }
+.menu { display: flex; align-items: center; gap: var(--esp-4); list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+.menu a, .menu button.link { color: #fff; text-decoration: none; font-weight: 700; background: none; border: 0; font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
+.menu a:hover, .menu a.ativo, .menu button.link:hover { color: var(--cor-destaque); }
+.rodape { background: var(--cor-texto); color: #fff; padding: var(--esp-8) 0; font-size: var(--texto-p); }
+.rodape a { color: var(--cor-destaque); }
+.rodape .container { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--esp-4); }
+
+/* ---------- 5. Componentes ---------- */
+.btn { display: inline-block; padding: var(--esp-3) var(--esp-6); border-radius: var(--raio-pilula); border: 2px solid var(--cor-principal);
+  background: var(--cor-principal); color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--cor-principal-escura); border-color: var(--cor-principal-escura); }
+.btn--secundario { background: transparent; color: var(--cor-principal); }
+.btn--secundario:hover { background: var(--cor-principal); color: #fff; }
+.btn--destaque { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--cor-texto); }
+
+.cartao { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: var(--raio); padding: var(--esp-6); box-shadow: var(--sombra); }
+.cartao__img { background: var(--cor-fundo); border-radius: calc(var(--raio) - 4px); padding: var(--esp-4); margin-bottom: var(--esp-4); }
+.cartao__img img { height: 110px; margin: 0 auto; }
+.cartao--esgotado { opacity: 0.6; }
+.preco { font-size: var(--texto-g); font-weight: 800; color: var(--cor-texto); }
+.preco small { font-size: var(--texto-p); font-weight: 600; color: var(--cor-texto-suave); }
+
+.selo { display: inline-block; padding: 2px var(--esp-3); border-radius: var(--raio-pilula); background: var(--cor-destaque); color: var(--cor-texto); font-size: var(--texto-p); font-weight: 700; margin: 0 var(--esp-1) var(--esp-1) 0; }
+.selo--neutro { background: var(--cor-borda); }
+
+.alerta { padding: var(--esp-4) var(--esp-6); border-radius: var(--raio); border-left: 6px solid var(--cor-destaque); background: var(--cor-superficie); margin-bottom: var(--esp-6); }
+.alerta--sucesso { border-color: var(--cor-sucesso); }
+.alerta--erro { border-color: var(--cor-erro); }
+.alerta--aviso { border-color: var(--cor-destaque); }
+.alerta--info { border-color: var(--cor-principal); }
+
+.filtros { display: flex; gap: var(--esp-2); flex-wrap: wrap; margin-bottom: var(--esp-6); }
+.filtros a { padding: var(--esp-1) var(--esp-4); border-radius: var(--raio-pilula); border: 2px solid var(--cor-principal); text-decoration: none; font-weight: 700; }
+.filtros a.ativo { background: var(--cor-principal); color: #fff; }
+
+/* formulários */
+.form { max-width: 560px; }
+.campo { margin-bottom: var(--esp-4); }
+.campo label { display: block; font-weight: 700; margin-bottom: var(--esp-1); }
+.campo input, .campo select, .campo textarea { width: 100%; padding: var(--esp-3); border: 2px solid var(--cor-borda); border-radius: calc(var(--raio) - 4px);
+  font: inherit; background: var(--cor-superficie); color: var(--cor-texto); }
+.campo input:focus, .campo select:focus, .campo textarea:focus { outline: 3px solid var(--cor-destaque); border-color: var(--cor-principal); }
+.campo .ajuda { font-size: var(--texto-p); color: var(--cor-texto-suave); }
+.errorlist { color: var(--cor-erro); padding-left: var(--esp-4); margin: var(--esp-1) 0; font-size: var(--texto-p); }
+
+/* tabela */
+.tabela { width: 100%; border-collapse: collapse; background: var(--cor-superficie); border-radius: var(--raio); overflow: hidden; box-shadow: var(--sombra); }
+.tabela th, .tabela td { padding: var(--esp-3) var(--esp-4); text-align: left; border-bottom: 1px solid var(--cor-borda); }
+.tabela th { background: var(--cor-principal); color: #fff; }
+
+/* destaque da página inicial */
+.hero { background: var(--cor-superficie); border-bottom: 1px solid var(--cor-borda); }
+.hero .container { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--esp-8); align-items: center; padding-top: var(--esp-12); padding-bottom: var(--esp-12); }
+.hero img { max-height: 260px; margin: 0 auto; }
+
+/* página do design system */
+.amostra { display: flex; gap: var(--esp-4); flex-wrap: wrap; }
+.cor { width: 140px; border-radius: var(--raio); overflow: hidden; border: 1px solid var(--cor-borda); background: var(--cor-superficie); font-size: var(--texto-p); }
+.cor span { display: block; height: 64px; }
+.cor p { margin: 0; padding: var(--esp-2); }
+
+/* ---------- 6. Celular ---------- */
+@media (max-width: 720px) {
+  :root { --titulo-g: 2rem; --titulo-m: 1.5rem; }
+  .topo .container { flex-direction: column; }
+  .hero .container { grid-template-columns: 1fr; }
+}

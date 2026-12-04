@@ -1,0 +1,74 @@
+{# Ajuda: ninguém #}
+{% extends "base.html" %}
+
+{% block titulo %}Design System · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="secao">
+  <div class="container pilha">
+    <h1>Design System da Doce Lia</h1>
+    <p class="suave">Tudo o que o site usa mora em <code>static/css/ds.css</code>. Mude uma variável do <code>:root</code> e todas as páginas mudam juntas.</p>
+
+    <h2>Cores</h2>
+    <div class="amostra">
+      <div class="cor"><span style="background:var(--cor-principal)"></span><p><b>--cor-principal</b><br>#8B3A62</p></div>
+      <div class="cor"><span style="background:var(--cor-destaque)"></span><p><b>--cor-destaque</b><br>#F4A259</p></div>
+      <div class="cor"><span style="background:var(--cor-fundo)"></span><p><b>--cor-fundo</b><br>#FFF8F0</p></div>
+      <div class="cor"><span style="background:var(--cor-texto)"></span><p><b>--cor-texto</b><br>#3B2F2F</p></div>
+      <div class="cor"><span style="background:var(--cor-sucesso)"></span><p><b>--cor-sucesso</b><br>#2E7D4F</p></div>
+      <div class="cor"><span style="background:var(--cor-erro)"></span><p><b>--cor-erro</b><br>#B3261E</p></div>
+    </div>
+
+    <h2>Tipografia</h2>
+    <div class="cartao">
+      <h1>Título grande (h1) · Fraunces</h1>
+      <h2>Título médio (h2)</h2>
+      <h3>Título pequeno (h3)</h3>
+      <p>Texto do corpo em Nunito, tamanho padrão.</p>
+      <p class="suave">Texto suave, para informação de apoio (classe <code>suave</code>).</p>
+    </div>
+
+    <h2>Botões</h2>
+    <p>
+      <a class="btn" href="#">.btn</a>
+      <a class="btn btn--secundario" href="#">.btn--secundario</a>
+      <a class="btn btn--destaque" href="#">.btn--destaque</a>
+    </p>
+
+    <h2>Selos e alertas</h2>
+    <p><span class="selo">.selo</span><span class="selo selo--neutro">.selo--neutro</span></p>
+    <div class="alerta">.alerta · um aviso comum</div>
+    <div class="alerta alerta--sucesso">.alerta--sucesso · deu certo</div>
+    <div class="alerta alerta--erro">.alerta--erro · algo deu errado</div>
+
+    <h2>Toast</h2>
+    <p class="suave">Aviso que flutua no canto e some sozinho. No JavaScript: <code>toast.sucesso("...")</code>. No Django: <code>messages.success(request, "...")</code> já vira toast.</p>
+    <p>
+      <button class="btn" type="button" onclick="toast.sucesso('Encomenda recebida. A Dona Lia confirma pelo WhatsApp.')">toast.sucesso</button>
+      <button class="btn btn--secundario" type="button" onclick="toast.erro('Não foi possível salvar a encomenda.')">toast.erro</button>
+      <button class="btn btn--destaque" type="button" onclick="toast.aviso('Bolo de festa precisa de 3 dias de antecedência.')">toast.aviso</button>
+      <button class="btn btn--secundario" type="button" onclick="toast.info('Entregamos de terça a sábado.', {fixo: true})">toast.info (fixo)</button>
+    </p>
+
+    <h2>Cartão</h2>
+    <div class="grade">
+      <article class="cartao"><span class="selo selo--neutro">Categoria</span><h3>.cartao</h3><p class="suave">Descrição do produto.</p><p class="preco">R$ 9,00 <small>/ unidade</small></p></article>
+      <article class="cartao cartao--esgotado"><h3>.cartao--esgotado</h3><p class="suave">Produto em falta.</p></article>
+    </div>
+
+    <h2>Formulário</h2>
+    <form class="form cartao" onsubmit="return false">
+      <div class="campo"><label for="ex1">.campo com label</label><input id="ex1" placeholder="Digite aqui"><p class="ajuda">.ajuda · texto de apoio</p></div>
+      <div class="campo"><label for="ex3">Telefone com máscara</label><input id="ex3" data-mascara="telefone" inputmode="tel" maxlength="15" placeholder="(11) 91234-5678"><p class="ajuda">data-mascara="telefone" · também cep, cpf e cnpj (static/js/mascaras.js)</p></div>
+      <div class="campo"><label for="ex2">Select</label><select id="ex2"><option>Opção 1</option></select></div>
+      <button class="btn" type="button">Enviar</button>
+    </form>
+
+    <h2>Tabela</h2>
+    <table class="tabela"><thead><tr><th>coluna</th><th>coluna</th></tr></thead><tbody><tr><td>.tabela</td><td>valor</td></tr></tbody></table>
+
+    <h2>Espaços</h2>
+    <p class="suave">--esp-1 4px · --esp-2 8px · --esp-3 12px · --esp-4 16px · --esp-6 24px · --esp-8 32px · --esp-12 48px · --raio 14px</p>
+  </div>
+</section>
+{% endblock %}

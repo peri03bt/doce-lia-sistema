@@ -1,0 +1,60 @@
+/* toast.css · o aviso que flutua no canto e some sozinho (Design System da Doce Lia)
+   Usado pelo site (importado no ds.css) e pelo admin (base_site.html). Cores, fontes e espaços vêm do tokens.css.
+   Comportamento: static/js/toast.js. Veja funcionando em /design-system/.
+   Regra do sistema: toda mensagem para o usuário sai por django.contrib.messages e aparece como toast. */
+@import url("tokens.css");
+
+.toast-pilha { position: fixed; right: var(--esp-6); bottom: var(--esp-6); z-index: 1000; display: flex; flex-direction: column; align-items: flex-end;
+  gap: var(--esp-3); width: max-content; max-width: min(400px, calc(100vw - 2 * var(--esp-4))); pointer-events: none; }
+.toast {
+  --toast-cor: var(--cor-principal);
+  --toast-glifo: #fff;
+  position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: start; column-gap: var(--esp-3);
+  width: 100%; min-width: 300px; padding: var(--esp-4) var(--esp-3) var(--esp-6) var(--esp-4);
+  background-color: var(--cor-superficie);
+  background-image: linear-gradient(100deg, color-mix(in srgb, var(--toast-cor) 12%, var(--cor-superficie)) 0%, transparent 55%);
+  border: 1px solid var(--cor-borda); border-radius: var(--raio); box-shadow: var(--sombra-flutuante);
+  font-family: var(--fonte-texto); color: var(--cor-texto); overflow: hidden; pointer-events: auto;
+  opacity: 0; transform: translateY(26px) scale(0.97);
+  transition: opacity 0.28s ease, transform 0.42s cubic-bezier(0.2, 0.95, 0.3, 1.12);
+}
+.toast.mostrar { opacity: 1; transform: none; }
+.toast.saindo { opacity: 0; transform: scale(0.95); transition-duration: 0.2s; }
+.toast--sucesso { --toast-cor: var(--cor-sucesso); }
+.toast--erro { --toast-cor: var(--cor-erro); }
+.toast--aviso { --toast-cor: var(--cor-destaque); --toast-glifo: var(--cor-texto); }
+.toast--info { --toast-cor: var(--cor-principal); }
+.toast__icone { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: var(--toast-glifo); background: var(--toast-cor); box-shadow: 0 0 0 5px color-mix(in srgb, var(--toast-cor) 16%, transparent);
+  transform: scale(0.6); transition: transform 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.12s; }
+.toast__icone svg { width: 18px; height: 18px; }
+.toast.mostrar .toast__icone { transform: scale(1); }
+.toast__corpo { min-width: 0; }
+.toast__topo { display: flex; align-items: center; gap: var(--esp-2); }
+.toast__titulo { font-family: var(--fonte-titulo); font-size: var(--texto-m); font-weight: 700; color: var(--cor-principal); line-height: 1.25; }
+.toast__contagem { font-size: 0.7rem; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: var(--raio-pilula);
+  color: var(--toast-glifo); background: var(--toast-cor); }
+.toast__contagem[hidden] { display: none; }
+.toast__mensagem { margin-top: 2px; font-size: var(--texto-p); font-weight: 600; color: var(--cor-texto-suave); line-height: 1.5;
+  white-space: pre-line; overflow-wrap: anywhere; max-height: 96px; overflow-y: auto; }
+.toast__fechar { width: 28px; height: 28px; border: none; border-radius: calc(var(--raio) - 6px); background: transparent; color: var(--cor-texto-suave);
+  font-size: 1.2rem; line-height: 1; cursor: pointer; opacity: 0; transition: opacity 0.2s, background 0.2s; }
+.toast:hover .toast__fechar, .toast__fechar:focus-visible, .toast--fixo .toast__fechar { opacity: 1; }
+.toast__fechar:hover { background: var(--cor-fundo); color: var(--cor-texto); }
+.toast__fechar:focus-visible { outline: 3px solid var(--cor-destaque); }
+.toast__trilho { position: absolute; left: var(--esp-4); right: var(--esp-4); bottom: 10px; height: 4px; border-radius: var(--raio-pilula);
+  background: color-mix(in srgb, var(--cor-texto) 8%, transparent); overflow: hidden; }
+.toast__progresso { height: 100%; border-radius: inherit; background: var(--toast-cor); transform-origin: left;
+  animation: toast-progresso var(--toast-duracao, 4000ms) linear forwards; }
+.toast.pausado .toast__progresso { animation-play-state: paused; }
+.toast--fixo { padding-bottom: var(--esp-4); }
+@keyframes toast-progresso { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast__icone { transition: opacity 0.15s ease; transform: none !important; }
+  .toast__progresso { animation: none; }
+}
+
+@media (max-width: 720px) {
+  .toast-pilha { left: var(--esp-3); right: var(--esp-3); bottom: var(--esp-3); max-width: none; width: auto; align-items: stretch; }
+  .toast { min-width: 0; }
+}

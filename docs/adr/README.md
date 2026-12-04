@@ -1,0 +1,9 @@
+# Decisões registradas (ADR)
+
+| ADR | Decisão | Data |
+|---|---|---|
+| [0001](0001-opcoes-em-choices-py.md) | Opções moram no `choices.py` do app, em classes de escolhas do Django | 2026-12-04 |
+| [0002](0002-mensagens-ao-usuario-por-toast.md) | Toda mensagem ao usuário sai pelo `django.contrib.messages` e aparece como toast | 2026-12-04 |
+| [0003](0003-views-baseadas-em-classe.md) | Toda view é baseada em classe (CBV) | 2026-12-04 |
+| [0004](0004-mascara-e-placeholder-nos-formularios.md) | Todo formulário tem placeholder, "Escolha..." nos selects e máscara nos campos com formato | 2026-12-04 |
+| [0005](0005-imagem-antiga-apagada-ao-trocar.md) | A imagem antiga do produto sai do disco quando a foto é trocada, limpa ou o produto é apagado | 2026-12-04 |

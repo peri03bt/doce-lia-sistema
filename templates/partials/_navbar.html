@@ -1,0 +1,31 @@
+{# Ajuda: ninguém #}
+{% load static %}
+{% with pagina=request.resolver_match.url_name %}
+<header class="topo">
+  <div class="container">
+    <a class="logo" href="{% url 'inicio' %}">
+      <img src="{% static 'img/logo.svg' %}" alt="" width="44" height="44">
+      <span>Doce Lia</span>
+    </a>
+    <nav aria-label="Menu principal">
+      <ul class="menu">
+        <li><a href="{% url 'inicio' %}" {% if pagina == "inicio" %}class="ativo" aria-current="page"{% endif %}>Início</a></li>
+        <li><a href="{% url 'cardapio' %}" {% if pagina == "cardapio" %}class="ativo" aria-current="page"{% endif %}>Cardápio</a></li>
+        <li><a href="{% url 'encomenda' %}" {% if pagina == "encomenda" %}class="ativo" aria-current="page"{% endif %}>Encomenda</a></li>
+        <li><a href="{% url 'sobre' %}" {% if pagina == "sobre" %}class="ativo" aria-current="page"{% endif %}>Sobre</a></li>
+        {% if user.is_authenticated %}
+          <li><a href="{% url 'pedidos' %}" {% if pagina == "pedidos" %}class="ativo" aria-current="page"{% endif %}>Pedidos</a></li>
+          <li>
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="link">Sair</button>
+            </form>
+          </li>
+        {% else %}
+          <li><a href="{% url 'login' %}" {% if pagina == "login" %}class="ativo" aria-current="page"{% endif %}>Entrar</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+</header>
+{% endwith %}

@@ -1,0 +1,10 @@
+# Ambiente virtual: cada um cria o seu (py -3.14 -m venv .venv)
+.venv/
+# Arquivos que o Python gera sozinho
+__pycache__/
+*.pyc
+# Banco local e cópias de segurança (cada um gera o seu com o migrate)
+db.sqlite3
+db_backup.sqlite3
+# Imagens enviadas pelo admin (uploads)
+media/

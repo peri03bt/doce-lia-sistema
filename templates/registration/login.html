@@ -1,0 +1,28 @@
+{# Ajuda: ninguém #}
+{% extends "base.html" %}
+
+{% block titulo %}Entrar · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="secao">
+  <div class="container">
+    <div class="cartao form" style="margin: 0 auto;">
+      <h1>Área da Dona Lia</h1>
+      <p class="suave">Entre com o usuário criado pelo <code>createsuperuser</code>.</p>
+      <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        <div class="campo">
+          <label for="id_username">Usuário</label>
+          <input type="text" name="username" id="id_username" autocomplete="username" placeholder="Seu usuário" required autofocus>
+        </div>
+        <div class="campo">
+          <label for="id_password">Senha</label>
+          <input type="password" name="password" id="id_password" autocomplete="current-password" placeholder="Sua senha" required>
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn">Entrar</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

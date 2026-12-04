@@ -1,0 +1,14 @@
+{# Ajuda: ninguém #}
+{% extends "base.html" %}
+
+{% block titulo %}Página não encontrada · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="secao centro">
+  <div class="container">
+    <h1>Ops! Essa página não saiu do forno.</h1>
+    <p class="suave">O endereço não existe (erro 404). Confira o que foi digitado.</p>
+    <a class="btn" href="{% url 'inicio' %}">Voltar ao início</a>
+  </div>
+</section>
+{% endblock %}

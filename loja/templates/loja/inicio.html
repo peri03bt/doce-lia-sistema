@@ -1,0 +1,45 @@
+{# Ajuda: ninguém #}
+{% extends "base.html" %}
+{% load static %}
+
+{% block conteudo %}
+<section class="hero">
+  <div class="container">
+    <div>
+      <span class="selo">Feito no dia</span>
+      <h1>Doces de família, do forno da Dona Lia para a sua mesa</h1>
+      <p class="suave">Bolos de pote, bolos de festa por quilo e as delícias de São João. Encomende com antecedência e receba em casa.</p>
+      <p>
+        <a class="btn" href="{% url 'cardapio' %}">Ver o cardápio</a>
+        <a class="btn btn--secundario" href="{% url 'encomenda' %}">Fazer uma encomenda</a>
+      </p>
+    </div>
+    <img src="{% static 'img/festa.svg' %}" alt="Ilustração de um bolo de festa">
+  </div>
+</section>
+
+<section class="secao">
+  <div class="container">
+    <h2>Saindo do forno</h2>
+    <div class="grade">
+      {% for produto in destaques %}
+        <article class="cartao">
+          <div class="cartao__img">
+            {% if produto.imagem %}<img src="{{ produto.imagem.url }}" alt="{{ produto.nome }}">{% else %}<img src="{% static produto.ilustracao %}" alt="">{% endif %}
+          </div>
+          <h3>{{ produto.nome }}</h3>
+          <p class="preco">{{ produto.preco_formatado }} <small>/ {{ produto.unidade }}</small></p>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="secao" style="padding-top:0">
+  <div class="container grade">
+    <div class="cartao"><h3>1. Escolha</h3><p class="suave">Veja o cardápio e os sabores de cada doce.</p></div>
+    <div class="cartao"><h3>2. Encomende</h3><p class="suave">Bolo de festa: 3 dias de antecedência (5 em maio e junho).</p></div>
+    <div class="cartao"><h3>3. Receba</h3><p class="suave">Retire na loja sem taxa ou receba em casa (zonas 1, 2 e 3).</p></div>
+  </div>
+</section>
+{% endblock %}

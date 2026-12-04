@@ -1,0 +1,31 @@
+{# Ajuda: guia do professor E18 #}
+{% extends "base.html" %}
+
+{% block titulo %}Encomenda recebida · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="secao">
+  <div class="container">
+    <h1>Encomenda recebida!</h1>
+    <p>Número da encomenda: <strong>{{ encomenda.id }}</strong></p>
+    <p>
+      Entrega em {{ encomenda.data_entrega|date:"d/m/Y" }}
+      ({{ encomenda.get_forma_display }}).
+    </p>
+    <table class="tabela">
+      <tr><th>Produto</th><th>Sabor</th><th>Qtd</th><th>Subtotal</th></tr>
+      {% for item in encomenda.itens.all %}
+      <tr>
+        <td>{{ item.produto.nome }}{% if item.kg %} ({{ item.kg|floatformat:1 }} kg){% endif %}</td>
+        <td>{{ item.sabor|default:"-" }}</td>
+        <td>{{ item.quantidade }}</td>
+        <td>R$ {{ item.subtotal|floatformat:2 }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p>Taxa de entrega: R$ {{ encomenda.taxa|floatformat:2 }}</p>
+    <p class="preco">Valor total: R$ {{ encomenda.total|floatformat:2 }}</p>
+    <p><a href="{% url 'cardapio' %}">Voltar ao cardápio</a></p>
+  </div>
+</section>
+{% endblock %}

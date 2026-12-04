@@ -1,0 +1,24 @@
+{# Ajuda: guia do professor E18 #}
+{% extends "base.html" %}
+
+{% block titulo %}Encomenda · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="secao">
+  <div class="container">
+    <h1>Fazer uma encomenda</h1>
+    <p>Pedimos só o que é preciso para entregar o seu bolo.</p>
+    <p class="alerta">
+      Bolo de festa: 3 dias de antecedência (5 em maio e junho) e no máximo 6 por dia.
+      Doces de São João só para entrega em maio ou junho.
+    </p>
+
+    <form method="post" class="form cartao">
+      {% csrf_token %}
+      {{ form.as_p }}
+      {{ item.as_p }}
+      <button type="submit" class="btn">Enviar encomenda</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

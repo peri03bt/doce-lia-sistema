@@ -1,0 +1,20 @@
+{# Ajuda: ninguém #}
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Sobre · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="hero">
+    <div class="container">
+      <div class="pilha">
+        <h1>Sobre a Doce Lia</h1>
+        <p>A Dona Lia faz bolos e doces caseiros há 15 anos, com receitas de família. Começou vendendo bolo de pote para os vizinhos e hoje atende festas e encomendas na cidade.</p>
+        <p>Tudo é feito no dia, em pequenas quantidades. No São João, a cozinha ganha bolo de milho, canjica e pé de moleque.</p>
+        <p class="suave">Dados fictícios, criados para o curso Programador Web do Senac.</p>
+        <a class="btn" href="{% url 'encomenda' %}">Fazer uma encomenda</a>
+      </div>
+      <img src="{% static 'img/pote.svg' %}" alt="Ilustração de um bolo de pote">
+    </div>
+</section>
+{% endblock %}

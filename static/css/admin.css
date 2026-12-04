@@ -1,0 +1,95 @@
+/* admin.css · o admin do Django com a cara da Doce Lia
+   Não cria cor nova: liga as variáveis do admin aos tokens de tokens.css.
+   Carregado por templates/admin/base_site.html, depois do CSS do próprio admin. */
+
+@import url("tokens.css");
+
+/* ---------- 1. Variáveis do admin → tokens do DS ---------- */
+:root,
+html[data-theme="light"] {
+  --primary: var(--cor-principal);
+  --secondary: var(--cor-principal);
+  --accent: var(--cor-destaque);
+  --primary-fg: #fff;
+
+  --body-fg: var(--cor-texto);
+  --body-bg: var(--cor-superficie);
+  --body-quiet-color: var(--cor-texto-suave);
+  --body-medium-color: var(--cor-texto);
+  --body-loud-color: var(--cor-texto);
+
+  --header-color: #fff;
+  --header-branding-color: #fff;
+  --header-bg: var(--cor-principal);
+  --header-link-color: #fff;
+
+  --breadcrumbs-fg: var(--cor-borda);
+  --breadcrumbs-link-fg: #fff;
+  --breadcrumbs-bg: var(--cor-principal-escura);
+
+  --link-fg: var(--cor-principal);
+  --link-hover-color: var(--cor-principal-escura);
+  --link-selected-fg: var(--cor-principal);
+
+  --hairline-color: var(--cor-borda);
+  --border-color: var(--cor-borda);
+
+  --error-fg: var(--cor-erro);
+  --message-success-bg: var(--cor-fundo);
+  --message-warning-bg: var(--cor-fundo);
+  --message-error-bg: var(--cor-fundo);
+
+  --darkened-bg: var(--cor-fundo);
+  --selected-bg: var(--cor-borda);
+  --selected-row: var(--cor-fundo);
+
+  --button-fg: #fff;
+  --button-bg: var(--cor-principal);
+  --button-hover-bg: var(--cor-principal-escura);
+  --default-button-bg: var(--cor-principal-escura);
+  --default-button-hover-bg: var(--cor-principal);
+  --close-button-bg: var(--cor-texto-suave);
+  --close-button-hover-bg: var(--cor-texto);
+  --delete-button-bg: var(--cor-erro);
+  --delete-button-hover-bg: var(--cor-erro);
+
+  --object-tools-fg: #fff;
+  --object-tools-bg: var(--cor-principal);
+  --object-tools-hover-bg: var(--cor-principal-escura);
+
+  --font-family-primary: var(--fonte-texto);
+}
+
+/* ---------- 2. Ajustes que variável não cobre ---------- */
+body { background: var(--cor-fundo); }
+
+/* marca no cabeçalho, igual à navbar do site */
+#branding #site-name a { display: flex; align-items: center; gap: var(--esp-2); font-family: var(--fonte-titulo); font-weight: 700; color: #fff; }
+#branding #site-name img { width: 36px; height: 36px; }
+
+h1, h2, #content h1, #content h2 { font-family: var(--fonte-titulo); color: var(--cor-principal); }
+
+/* cartões dos módulos (Lista de apps, formulários) */
+.module, fieldset.module, #changelist, .inline-group { border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; background: var(--cor-superficie); }
+.module h2, .module caption, .inline-group h2, #changelist-filter h2 { background: var(--cor-principal); color: #fff; font-family: var(--fonte-texto); }
+
+/* botões em pílula, como .btn */
+.button, input[type=submit], input[type=button], .submit-row input, a.button,
+.object-tools a, .selector-chooseall, .selector-clearall { border-radius: var(--raio-pilula); font-weight: 700; }
+.submit-row a.deletelink, #changelist-search input[type=submit], #changelist .actions .button { border-radius: var(--raio-pilula); }
+
+/* campos como .campo do DS */
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=number],
+input[type=tel], textarea, select, .vTextField {
+  border: 2px solid var(--cor-borda); border-radius: calc(var(--raio) - 4px);
+}
+input:focus, textarea:focus, select:focus { outline: 3px solid var(--cor-destaque); border-color: var(--cor-principal); }
+
+/* mensagens: o toast.js transforma cada uma em toast; sem JavaScript, ficam como .alerta (a tag é sucesso, erro, aviso, info) */
+ul.messagelist li { border-left: 6px solid var(--cor-destaque); border-radius: var(--raio); }
+ul.messagelist li.sucesso { border-left-color: var(--cor-sucesso); }
+ul.messagelist li.erro { border-left-color: var(--cor-erro); }
+ul.messagelist li.info { border-left-color: var(--cor-principal); }
+
+/* o DS não tem tema escuro: o seletor de tema some */
+.theme-toggle { display: none; }

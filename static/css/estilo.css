@@ -1,0 +1,22 @@
+/* Ajuda: ninguém */
+/* estilo.css · o toque da sua agência
+   O Design System (ds.css) carrega primeiro; este arquivo vem depois e pode sobrescrever.
+   Cole aqui o CSS da sua página da UC2, ou mude as cores do :root para as da sua agência. Exemplo:
+
+:root {
+  --cor-principal: #5B2A86;
+  --cor-destaque: #FFB703;
+}
+*/
+
+/* Encontro 17 · espaço das mensagens (sucesso e erro) que aparecem no topo da página */
+.mensagens { padding-top: var(--esp-6); }
+.mensagens .alerta { margin-bottom: var(--esp-2); }
+
+/* Encontro 18 · o {{ form.as_p }} escreve cada campo num <p>, sem a classe .campo do ds.css */
+.form p { margin-bottom: var(--esp-4); }
+.form p > label { display: block; font-weight: 700; margin-bottom: var(--esp-1); }
+.form p > input:not([type="checkbox"]), .form p > select { width: 100%; padding: var(--esp-3); border: 2px solid var(--cor-borda);
+  border-radius: calc(var(--raio) - 4px); font: inherit; background: var(--cor-superficie); color: var(--cor-texto); }
+.form p > input[type="checkbox"] + .helptext, .form .helptext { display: block; font-size: var(--texto-p); color: var(--cor-texto-suave); }
+.form p:has(> input[type="checkbox"]) > label { display: inline; margin-right: var(--esp-2); }
