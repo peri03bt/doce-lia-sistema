@@ -48,6 +48,7 @@ loja/         encomenda e páginas da loja
   models.py     Encomenda, ItemEncomenda (FK Produto com PROTECT), bolos_de_festa_no_dia
   forms.py      EncomendaForm (ModelForm) e ItemForm (Form), com placeholder e máscara nos widgets
   formatos.py   conferência no servidor dos campos com máscara (formatar_telefone)
+  cookies.py    aviso e preferências em cookie (zona, forma, produto, tamanho, categoria): só com o aceite, valor sempre conferido, nada de dado pessoal
   views.py      todas as views da loja, inclusive EntrarView e SairView
 cardapio/     Produto (models.py), Categoria (choices.py), página e JSON (views.py)
   signals.py    apaga do disco a imagem trocada ou do produto apagado; limpar_imagens_orfas (management/commands) para as antigas

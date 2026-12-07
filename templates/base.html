@@ -31,10 +31,10 @@
       <aside class="aviso-cookies" aria-label="Aviso de cookies">
         <div class="container aviso-cookies__conteudo">
           <p>
-            A Doce Lia usa dois cookies. O <strong>csrftoken</strong> é de segurança: protege os formulários e o site
-            não funciona sem ele. O <strong>zona_preferida</strong> guarda só o número da sua zona de entrega, para a
-            próxima encomenda já vir com ela marcada, e só é gravado se você aceitar. Nome, telefone e endereço nunca
-            vão para cookie.
+            O <strong>csrftoken</strong> é de segurança: protege os formulários e o site não funciona sem ele.
+            Se você aceitar, guardamos também as suas escolhas da última encomenda, para ela já vir marcada:
+            a forma (entrega ou retirada), a zona, o produto e o tamanho do bolo, e a categoria que você viu
+            no cardápio. Nome, telefone, endereço e sabor nunca vão para cookie. Recusar apaga essas escolhas.
           </p>
           <form method="post" action="{% url 'responder_cookies' %}" class="aviso-cookies__botoes">
             {% csrf_token %}

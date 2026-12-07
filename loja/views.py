@@ -11,27 +11,10 @@ from django.views.generic import DetailView, ListView, TemplateView
 from cardapio.models import Produto
 
 from .conferir import data_aceita
-from .choices import Zona
+from .cookies import (COOKIE_AVISO, VALIDADE_AVISO, apagar_preferencias, encomenda_lembrada, item_lembrado,
+                      lembrar_encomenda)
 from .forms import EncomendaForm, ItemForm
 from .models import Encomenda, ItemEncomenda
-
-# Cookies da loja (Encontro 19). Só a zona, nunca nome, telefone ou endereço (LGPD: finalidade e necessidade).
-COOKIE_AVISO = "aviso_cookies"    # a resposta ao aviso: "sim" ou "nao"
-COOKIE_ZONA = "zona_preferida"    # só o número da zona, e só com o "sim"
-DIAS = 60 * 60 * 24               # max_age conta em segundos
-
-
-def zona_lembrada(request):
-    """Lê o cookie zona_preferida; só vale uma zona que existe, porque o cookie vem do navegador e o cliente pode trocar."""
-    zona = request.COOKIES.get(COOKIE_ZONA)
-    return zona if zona in {str(valor) for valor in Zona.values} else None
-
-
-def lembrar_zona(request, resposta, encomenda):
-    """Guarda só o número da zona, e só se o cliente aceitou os cookies. Retirada não tem zona: nada a guardar."""
-    if request.COOKIES.get(COOKIE_AVISO) == "sim" and encomenda.zona:
-        resposta.set_cookie(COOKIE_ZONA, str(encomenda.zona), max_age=90 * DIAS, samesite="Lax")
-
 
 
 class InicioView(TemplateView):
@@ -49,8 +32,10 @@ class EncomendaView(TemplateView):
     template_name = "loja/encomenda.html"
 
     def get(self, request, *args, **kwargs):
-        form = EncomendaForm(initial={"zona": zona_lembrada(request)})
-        return self.render_to_response({"form": form, "item": ItemForm()})
+        # Com o aceite, a encomenda abre com as escolhas da última vez (forma, zona, produto e tamanho).
+        form = EncomendaForm(initial=encomenda_lembrada(request))
+        item = ItemForm(initial=item_lembrado(request))
+        return self.render_to_response({"form": form, "item": item})
 
     def post(self, request, *args, **kwargs):
         form = EncomendaForm(request.POST)
@@ -62,7 +47,7 @@ class EncomendaView(TemplateView):
             ItemEncomenda.objects.create(encomenda=nova, **item.cleaned_data)
             messages.success(request, f"Encomenda nº {nova.id} recebida! Obrigada, {nova.nome}.")
             resposta = redirect("encomenda_ok", id=nova.id)
-            lembrar_zona(request, resposta, nova)  # o cookie vai neste mesmo objeto: um redirect novo perderia o Set-Cookie
+            lembrar_encomenda(request, resposta, nova, item.cleaned_data)  # o cookie vai neste mesmo objeto: um redirect novo perderia o Set-Cookie
             return resposta
         messages.error(request, "A encomenda não foi enviada. Confira os campos marcados.")
         return self.render_to_response({"form": form, "item": item})
@@ -130,10 +115,10 @@ class ResponderCookiesView(View):
         if not url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()}):
             destino = "/"
         resposta = redirect(destino)
-        resposta.set_cookie(COOKIE_AVISO, "sim" if aceitou else "nao", max_age=180 * DIAS, samesite="Lax")
+        resposta.set_cookie(COOKIE_AVISO, "sim" if aceitou else "nao", max_age=VALIDADE_AVISO, samesite="Lax")
         if aceitou:
-            messages.success(request, "Combinado: a próxima encomenda já vem com a sua zona marcada.")
+            messages.success(request, "Combinado: a próxima encomenda já vem com as suas escolhas marcadas.")
         else:
-            resposta.delete_cookie(COOKIE_ZONA)
-            messages.info(request, "Tudo bem: não guardamos a sua zona.")
+            apagar_preferencias(resposta)
+            messages.info(request, "Tudo bem: não guardamos as suas escolhas.")
         return resposta

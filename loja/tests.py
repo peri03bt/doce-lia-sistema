@@ -13,6 +13,7 @@ from cardapio.choices import Categoria
 from cardapio.models import Produto
 
 from .choices import Forma, Zona
+from .cookies import PREFERENCIAS
 from .forms import EncomendaForm, ItemForm
 from .models import Encomenda
 
@@ -168,11 +169,12 @@ class FormulariosPadraoTest(TestCase):
 
 
 class CookiesTest(TestCase):
-    """Encontro 19: aviso de cookies e zona_preferida. Só o número da zona, e só com o aceite."""
+    """Encontro 19: aviso de cookies e preferências da encomenda. Só opções, nunca dado pessoal, e só com o aceite."""
 
     @classmethod
     def setUpTestData(cls):
         cls.pote = Produto.objects.create(nome="Brigadeiro de pote", categoria=Categoria.POTE, preco=Decimal("12.00"))
+        cls.festa = Produto.objects.create(nome="Bolo de festa", categoria=Categoria.FESTA, preco=Decimal("90.00"), unidade="kg")
         cls.data = date.today() + timedelta(days=10)
 
     def entrega(self, **extra):
@@ -192,11 +194,13 @@ class CookiesTest(TestCase):
         self.assertRedirects(resposta, "/sobre/")
         self.assertEqual(resposta.cookies["aviso_cookies"].value, "sim")
 
-    def test_resposta_estranha_vale_como_recusa_e_apaga_a_zona(self):
+    def test_resposta_estranha_vale_como_recusa_e_apaga_as_preferencias(self):
         self.client.cookies["zona_preferida"] = "2"
         resposta = self.client.post(reverse("responder_cookies"), {"resposta": "talvez", "proximo": "/"})
         self.assertEqual(resposta.cookies["aviso_cookies"].value, "nao")
-        self.assertEqual(resposta.cookies["zona_preferida"].value, "")  # delete_cookie manda o cookie vazio e vencido
+        for nome in PREFERENCIAS:
+            with self.subTest(cookie=nome):
+                self.assertEqual(resposta.cookies[nome].value, "")  # delete_cookie manda o cookie vazio e vencido
 
     def test_proximo_de_fora_do_site_volta_para_o_inicio(self):
         resposta = self.client.post(reverse("responder_cookies"), {"resposta": "sim", "proximo": "https://golpe.example/"})
@@ -205,23 +209,41 @@ class CookiesTest(TestCase):
     def test_get_nao_chega_a_view(self):
         self.assertEqual(self.client.get(reverse("responder_cookies")).status_code, 405)
 
-    def test_entrega_com_aceite_grava_so_o_numero_da_zona(self):
+    def test_entrega_com_aceite_grava_so_as_opcoes(self):
         self.client.cookies["aviso_cookies"] = "sim"
-        resposta = self.client.post(reverse("encomenda"), self.entrega())
-        self.assertEqual(resposta.cookies["zona_preferida"].value, "2")
-        self.assertEqual(set(resposta.cookies), {"zona_preferida", "messages"})  # nada de nome, telefone ou endereço
-        self.assertEqual(self.client.get(reverse("encomenda")).context["form"].initial["zona"], "2")
+        resposta = self.client.post(reverse("encomenda"), self.entrega(produto=self.festa.id, kg="1.5"))
+        gravados = {nome: resposta.cookies[nome].value for nome in resposta.cookies if nome != "messages"}
+        # nada de nome, telefone, endereço, sabor ou sem lactose
+        self.assertEqual(gravados, {"forma_preferida": "entrega", "zona_preferida": "2",
+                                    "produto_preferido": str(self.festa.id), "tamanho_preferido": "1.5"})
+        pagina = self.client.get(reverse("encomenda"))
+        self.assertEqual(pagina.context["form"].initial, {"forma": "entrega", "zona": "2"})
+        self.assertEqual(pagina.context["item"].initial, {"produto": str(self.festa.id), "kg": "1.5"})
+        self.assertContains(pagina, '<option value="1.5" selected>')
 
-    def test_sem_aceite_ou_retirada_nao_grava_zona(self):
-        self.assertNotIn("zona_preferida", self.client.post(reverse("encomenda"), self.entrega()).cookies)
-        self.client.cookies["aviso_cookies"] = "nao"
-        self.assertNotIn("zona_preferida", self.client.post(reverse("encomenda"), self.entrega()).cookies)
+    def test_sem_aceite_nao_grava_preferencia(self):
+        for aviso in (None, "nao"):
+            with self.subTest(aviso=aviso):
+                if aviso:
+                    self.client.cookies["aviso_cookies"] = aviso
+                resposta = self.client.post(reverse("encomenda"), self.entrega())
+                self.assertFalse(set(PREFERENCIAS) & set(resposta.cookies))
+
+    def test_retirada_de_pote_grava_so_forma_e_produto(self):
         self.client.cookies["aviso_cookies"] = "sim"
         retirada = self.entrega(forma=Forma.RETIRADA, zona="", endereco="")
-        self.assertNotIn("zona_preferida", self.client.post(reverse("encomenda"), retirada).cookies)
+        resposta = self.client.post(reverse("encomenda"), retirada)
+        self.assertEqual(set(PREFERENCIAS) & set(resposta.cookies), {"forma_preferida", "produto_preferido"})
 
-    def test_zona_inventada_no_navegador_e_ignorada(self):
-        for valor in ("9", "Maria"):
-            with self.subTest(valor=valor):
-                self.client.cookies["zona_preferida"] = valor
-                self.assertIsNone(self.client.get(reverse("encomenda")).context["form"].initial["zona"])
+    def test_valor_inventado_no_navegador_e_ignorado(self):
+        indisponivel = Produto.objects.create(nome="Canjica", categoria=Categoria.SAO_JOAO, preco=Decimal("12.00"), disponivel=False)
+        casos = {"zona_preferida": ("9", "Maria"), "forma_preferida": ("voando",), "tamanho_preferido": ("5", "1,5"),
+                 "produto_preferido": ("999", "abc", str(indisponivel.id))}
+        for nome, valores in casos.items():
+            for valor in valores:
+                with self.subTest(cookie=nome, valor=valor):
+                    self.client.cookies[nome] = valor
+                    pagina = self.client.get(reverse("encomenda"))
+                    iniciais = {**pagina.context["form"].initial, **pagina.context["item"].initial}
+                    self.assertTrue(all(v is None for v in iniciais.values()))
+                    del self.client.cookies[nome]

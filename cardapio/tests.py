@@ -124,3 +124,34 @@ class ImagemDoProdutoTest(TestCase):
         call_command("limpar_imagens_orfas", "--apagar", stdout=StringIO())
         self.assertFalse(self.existe(orfa))
         self.assertTrue(self.existe(produto.imagem.name))
+
+
+class CategoriaLembradaTest(TestCase):
+    """Encontro 19: o cardápio abre na última categoria vista, só com o aceite do aviso de cookies."""
+
+    @classmethod
+    def setUpTestData(cls):
+        Produto.objects.create(nome="Bolo de pote teste", categoria=Categoria.POTE, preco=Decimal("9.00"))
+        Produto.objects.create(nome="Bolo de festa teste", categoria=Categoria.FESTA, preco=Decimal("90.00"))
+
+    def nomes(self, resposta):
+        return [p.nome for p in resposta.context["produtos"]]
+
+    def test_com_aceite_lembra_a_categoria(self):
+        self.client.cookies["aviso_cookies"] = "sim"
+        resposta = self.client.get(reverse("cardapio"), {"categoria": Categoria.FESTA})
+        self.assertEqual(resposta.cookies["categoria_preferida"].value, "festa")
+        self.assertEqual(self.nomes(self.client.get(reverse("cardapio"))), ["Bolo de festa teste"])
+
+    def test_todos_mostra_tudo_e_esquece_a_categoria(self):
+        self.client.cookies["aviso_cookies"] = "sim"
+        self.client.cookies["categoria_preferida"] = "festa"
+        resposta = self.client.get(reverse("cardapio"), {"categoria": "todos"})
+        self.assertEqual(len(self.nomes(resposta)), 2)
+        self.assertEqual(resposta.cookies["categoria_preferida"].value, "")
+
+    def test_sem_aceite_nao_grava_e_valor_inventado_e_ignorado(self):
+        resposta = self.client.get(reverse("cardapio"), {"categoria": Categoria.FESTA})
+        self.assertNotIn("categoria_preferida", resposta.cookies)
+        self.client.cookies["categoria_preferida"] = "Maria"
+        self.assertEqual(len(self.nomes(self.client.get(reverse("cardapio")))), 2)

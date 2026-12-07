@@ -11,7 +11,7 @@
     <p class="suave">{{ produtos|length }} produto(s){% if categoria %} nesta categoria{% endif %}.</p>
 
     <nav class="filtros" aria-label="Filtrar por categoria">
-      <a href="{% url 'cardapio' %}" {% if not categoria %}class="ativo"{% endif %}>Todos</a>
+      <a href="{% url 'cardapio' %}?categoria={{ todas }}" {% if not categoria %}class="ativo"{% endif %}>Todos</a>
       {% for valor, nome in categorias %}
         <a href="{% url 'cardapio' %}?categoria={{ valor }}" {% if categoria == valor %}class="ativo"{% endif %}>{{ nome }}</a>
       {% endfor %}
