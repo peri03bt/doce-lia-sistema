@@ -1,4 +1,4 @@
-{# Ajuda: guia do professor E17 #}
+{# Ajuda: guia do professor E19 #}
 {% load static %}
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -27,5 +27,23 @@
       {% block conteudo %}{% endblock %}
     </main>
     {% include "partials/_footer.html" %}
+    {% if not request.COOKIES.aviso_cookies %}
+      <aside class="aviso-cookies" aria-label="Aviso de cookies">
+        <div class="container aviso-cookies__conteudo">
+          <p>
+            A Doce Lia usa dois cookies. O <strong>csrftoken</strong> é de segurança: protege os formulários e o site
+            não funciona sem ele. O <strong>zona_preferida</strong> guarda só o número da sua zona de entrega, para a
+            próxima encomenda já vir com ela marcada, e só é gravado se você aceitar. Nome, telefone e endereço nunca
+            vão para cookie.
+          </p>
+          <form method="post" action="{% url 'responder_cookies' %}" class="aviso-cookies__botoes">
+            {% csrf_token %}
+            <input type="hidden" name="proximo" value="{{ request.get_full_path }}">
+            <button class="btn" name="resposta" value="sim">Aceitar</button>
+            <button class="btn" name="resposta" value="nao">Recusar</button>
+          </form>
+        </div>
+      </aside>
+    {% endif %}
   </body>
 </html>

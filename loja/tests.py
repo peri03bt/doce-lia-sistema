@@ -165,3 +165,63 @@ class FormulariosPadraoTest(TestCase):
     def test_telefone_sem_ddd_recusado(self):
         form = EncomendaForm({"nome": "Cliente Teste", "telefone": "91234-5678", "data_entrega": "2030-03-10", "forma": Forma.RETIRADA})
         self.assertIn("Informe o telefone com DDD, por exemplo (11) 91234-5678.", form.errors["telefone"])
+
+
+class CookiesTest(TestCase):
+    """Encontro 19: aviso de cookies e zona_preferida. Só o número da zona, e só com o aceite."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.pote = Produto.objects.create(nome="Brigadeiro de pote", categoria=Categoria.POTE, preco=Decimal("12.00"))
+        cls.data = date.today() + timedelta(days=10)
+
+    def entrega(self, **extra):
+        base = {"nome": "Cliente Teste", "telefone": "00000000000", "data_entrega": self.data.isoformat(),
+                "forma": Forma.ENTREGA, "zona": Zona.ZONA_2, "endereco": "Rua Exemplo, 100",
+                "produto": self.pote.id, "sabor": "Chocolate", "quantidade": 1}
+        base.update(extra)
+        return base
+
+    def test_aviso_aparece_ate_responder(self):
+        self.assertContains(self.client.get(reverse("inicio")), "aviso-cookies")
+        self.client.cookies["aviso_cookies"] = "nao"
+        self.assertNotContains(self.client.get(reverse("inicio")), "aviso-cookies")
+
+    def test_aceitar_grava_sim_e_volta_para_a_pagina(self):
+        resposta = self.client.post(reverse("responder_cookies"), {"resposta": "sim", "proximo": "/sobre/"})
+        self.assertRedirects(resposta, "/sobre/")
+        self.assertEqual(resposta.cookies["aviso_cookies"].value, "sim")
+
+    def test_resposta_estranha_vale_como_recusa_e_apaga_a_zona(self):
+        self.client.cookies["zona_preferida"] = "2"
+        resposta = self.client.post(reverse("responder_cookies"), {"resposta": "talvez", "proximo": "/"})
+        self.assertEqual(resposta.cookies["aviso_cookies"].value, "nao")
+        self.assertEqual(resposta.cookies["zona_preferida"].value, "")  # delete_cookie manda o cookie vazio e vencido
+
+    def test_proximo_de_fora_do_site_volta_para_o_inicio(self):
+        resposta = self.client.post(reverse("responder_cookies"), {"resposta": "sim", "proximo": "https://golpe.example/"})
+        self.assertRedirects(resposta, "/", fetch_redirect_response=False)
+
+    def test_get_nao_chega_a_view(self):
+        self.assertEqual(self.client.get(reverse("responder_cookies")).status_code, 405)
+
+    def test_entrega_com_aceite_grava_so_o_numero_da_zona(self):
+        self.client.cookies["aviso_cookies"] = "sim"
+        resposta = self.client.post(reverse("encomenda"), self.entrega())
+        self.assertEqual(resposta.cookies["zona_preferida"].value, "2")
+        self.assertEqual(set(resposta.cookies), {"zona_preferida", "messages"})  # nada de nome, telefone ou endereço
+        self.assertEqual(self.client.get(reverse("encomenda")).context["form"].initial["zona"], "2")
+
+    def test_sem_aceite_ou_retirada_nao_grava_zona(self):
+        self.assertNotIn("zona_preferida", self.client.post(reverse("encomenda"), self.entrega()).cookies)
+        self.client.cookies["aviso_cookies"] = "nao"
+        self.assertNotIn("zona_preferida", self.client.post(reverse("encomenda"), self.entrega()).cookies)
+        self.client.cookies["aviso_cookies"] = "sim"
+        retirada = self.entrega(forma=Forma.RETIRADA, zona="", endereco="")
+        self.assertNotIn("zona_preferida", self.client.post(reverse("encomenda"), retirada).cookies)
+
+    def test_zona_inventada_no_navegador_e_ignorada(self):
+        for valor in ("9", "Maria"):
+            with self.subTest(valor=valor):
+                self.client.cookies["zona_preferida"] = valor
+                self.assertIsNone(self.client.get(reverse("encomenda")).context["form"].initial["zona"])

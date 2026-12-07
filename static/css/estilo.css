@@ -20,3 +20,11 @@
   border-radius: calc(var(--raio) - 4px); font: inherit; background: var(--cor-superficie); color: var(--cor-texto); }
 .form p > input[type="checkbox"] + .helptext, .form .helptext { display: block; font-size: var(--texto-p); color: var(--cor-texto-suave); }
 .form p:has(> input[type="checkbox"]) > label { display: inline; margin-right: var(--esp-2); }
+
+/* Encontro 19 · aviso de cookies fixo no pé da página; fica abaixo do toast (z-index 1000) para não esconder a mensagem */
+.aviso-cookies { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; background: var(--cor-superficie);
+  border-top: 2px solid var(--cor-principal); box-shadow: var(--sombra-flutuante); }
+.aviso-cookies__conteudo { display: flex; align-items: center; gap: var(--esp-6); padding-top: var(--esp-4); padding-bottom: var(--esp-4); }
+.aviso-cookies__conteudo p { font-size: var(--texto-p); }
+.aviso-cookies__botoes { display: flex; gap: var(--esp-2); flex-shrink: 0; }
+@media (max-width: 720px) { .aviso-cookies__conteudo { flex-direction: column; align-items: stretch; } .aviso-cookies__botoes .btn { flex: 1; } }

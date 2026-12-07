@@ -75,6 +75,7 @@ Usuário inventado, e-mail só Enter, senha inventada e guardada fora do código
 | `/encomenda/` | Encomenda | loja | Formulário (`EncomendaForm` e `ItemForm`) que confere as regras e grava a encomenda no banco |
 | `/encomenda/<id>/ok/` | Confirmação | loja | Número, itens, taxa e total da encomenda gravada |
 | `/sobre/` | Sobre | loja | A história da Doce Lia (fictícia) |
+| `/cookies/` | (sem página) | loja | Só POST: recebe Aceitar ou Recusar do aviso de cookies (`ResponderCookiesView`), grava `aviso_cookies` e volta para a página de origem |
 | `/contas/login/` | Entrar | Django (auth) | Login com o superusuário |
 | `/pedidos/` | Pedidos | loja | Área da Dona Lia: lista as encomendas do banco, a mais nova primeiro; só abre com login (`LoginRequiredMixin`) |
 | `/design-system/` | Design System | loja | Cores, fontes, botões, cartões, formulário e tabela |
