@@ -1,0 +1,352 @@
+[
+{
+  "model": "cardapio.produto",
+  "pk": 2,
+  "fields": {
+    "nome": "Bolo de pote",
+    "categoria": "pote",
+    "descricao": "",
+    "imagem": "",
+    "preco": "9.00",
+    "unidade": "unidade",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 3,
+  "fields": {
+    "nome": "Bolo de festa",
+    "categoria": "festa",
+    "descricao": "",
+    "imagem": "",
+    "preco": "90.00",
+    "unidade": "kg",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 4,
+  "fields": {
+    "nome": "Bolo de milho",
+    "categoria": "sao_joao",
+    "descricao": "",
+    "imagem": "",
+    "preco": "25.00",
+    "unidade": "unidade",
+    "so_sao_joao": true,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 5,
+  "fields": {
+    "nome": "Canjica",
+    "categoria": "sao_joao",
+    "descricao": "",
+    "imagem": "",
+    "preco": "12.00",
+    "unidade": "pote de 500 ml",
+    "so_sao_joao": true,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 6,
+  "fields": {
+    "nome": "Pé de moleque",
+    "categoria": "sao_joao",
+    "descricao": "",
+    "imagem": "",
+    "preco": "3.50",
+    "unidade": "unidade",
+    "so_sao_joao": true,
+    "disponivel": false
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 7,
+  "fields": {
+    "nome": "Bolo de pote de chocolate",
+    "categoria": "pote",
+    "descricao": "Massa de chocolate com brigadeiro cremoso.",
+    "imagem": "",
+    "preco": "10.00",
+    "unidade": "unidade",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 8,
+  "fields": {
+    "nome": "Bolo de pote de ninho com morango",
+    "categoria": "pote",
+    "descricao": "Creme de leite ninho com morangos frescos.",
+    "imagem": "",
+    "preco": "11.00",
+    "unidade": "unidade",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 9,
+  "fields": {
+    "nome": "Bolo de pote de prestígio",
+    "categoria": "pote",
+    "descricao": "Chocolate com recheio de coco.",
+    "imagem": "",
+    "preco": "10.00",
+    "unidade": "unidade",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 10,
+  "fields": {
+    "nome": "Bolo de pote de maracujá",
+    "categoria": "pote",
+    "descricao": "Mousse de maracujá com calda da fruta.",
+    "imagem": "",
+    "preco": "9.50",
+    "unidade": "unidade",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 11,
+  "fields": {
+    "nome": "Bolo de pote de doce de leite",
+    "categoria": "pote",
+    "descricao": "Massa branca com doce de leite caseiro.",
+    "imagem": "",
+    "preco": "10.00",
+    "unidade": "unidade",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 12,
+  "fields": {
+    "nome": "Bolo de pote red velvet",
+    "categoria": "pote",
+    "descricao": "Massa red velvet com creme de cream cheese.",
+    "imagem": "",
+    "preco": "12.00",
+    "unidade": "unidade",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 13,
+  "fields": {
+    "nome": "Bolo de pote de limão",
+    "categoria": "pote",
+    "descricao": "Creme de limão com raspas e merengue.",
+    "imagem": "",
+    "preco": "9.50",
+    "unidade": "unidade",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 14,
+  "fields": {
+    "nome": "Bolo de pote de paçoca",
+    "categoria": "pote",
+    "descricao": "Creme de amendoim com paçoca esfarelada.",
+    "imagem": "",
+    "preco": "10.50",
+    "unidade": "unidade",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 15,
+  "fields": {
+    "nome": "Bolo de festa de chocolate",
+    "categoria": "festa",
+    "descricao": "Massa de chocolate, recheio de brigadeiro e cobertura de ganache.",
+    "imagem": "",
+    "preco": "95.00",
+    "unidade": "kg",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 16,
+  "fields": {
+    "nome": "Bolo de festa de abacaxi com coco",
+    "categoria": "festa",
+    "descricao": "Massa branca, recheio de abacaxi e coco.",
+    "imagem": "",
+    "preco": "92.00",
+    "unidade": "kg",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 17,
+  "fields": {
+    "nome": "Bolo de festa de morango",
+    "categoria": "festa",
+    "descricao": "Massa branca, creme e morangos frescos.",
+    "imagem": "",
+    "preco": "98.00",
+    "unidade": "kg",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 18,
+  "fields": {
+    "nome": "Bolo de festa floresta negra",
+    "categoria": "festa",
+    "descricao": "Chocolate, chantilly e cerejas.",
+    "imagem": "",
+    "preco": "100.00",
+    "unidade": "kg",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 19,
+  "fields": {
+    "nome": "Bolo de festa de doce de leite com nozes",
+    "categoria": "festa",
+    "descricao": "Doce de leite caseiro com nozes picadas.",
+    "imagem": "",
+    "preco": "105.00",
+    "unidade": "kg",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 20,
+  "fields": {
+    "nome": "Bolo de festa de ninho com Nutella",
+    "categoria": "festa",
+    "descricao": "Creme de leite ninho com Nutella.",
+    "imagem": "",
+    "preco": "110.00",
+    "unidade": "kg",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 21,
+  "fields": {
+    "nome": "Bolo de festa de prestígio",
+    "categoria": "festa",
+    "descricao": "Chocolate com recheio cremoso de coco.",
+    "imagem": "",
+    "preco": "96.00",
+    "unidade": "kg",
+    "so_sao_joao": false,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 22,
+  "fields": {
+    "nome": "Pamonha doce",
+    "categoria": "sao_joao",
+    "descricao": "Pamonha de milho verde, doce.",
+    "imagem": "",
+    "preco": "6.00",
+    "unidade": "unidade",
+    "so_sao_joao": true,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 23,
+  "fields": {
+    "nome": "Bolo de mandioca",
+    "categoria": "sao_joao",
+    "descricao": "Bolo de macaxeira com coco.",
+    "imagem": "",
+    "preco": "22.00",
+    "unidade": "unidade",
+    "so_sao_joao": true,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 24,
+  "fields": {
+    "nome": "Cuscuz doce",
+    "categoria": "sao_joao",
+    "descricao": "Cuscuz de tapioca com leite de coco.",
+    "imagem": "",
+    "preco": "8.00",
+    "unidade": "unidade",
+    "so_sao_joao": true,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 25,
+  "fields": {
+    "nome": "Arroz-doce",
+    "categoria": "sao_joao",
+    "descricao": "Arroz-doce com canela.",
+    "imagem": "",
+    "preco": "10.00",
+    "unidade": "pote de 300 ml",
+    "so_sao_joao": true,
+    "disponivel": true
+  }
+},
+{
+  "model": "cardapio.produto",
+  "pk": 26,
+  "fields": {
+    "nome": "Quentão sem álcool",
+    "categoria": "sao_joao",
+    "descricao": "Bebida quente de gengibre e especiarias.",
+    "imagem": "",
+    "preco": "7.00",
+    "unidade": "copo de 300 ml",
+    "so_sao_joao": true,
+    "disponivel": true
+  }
+}
+]

@@ -155,3 +155,15 @@ class CategoriaLembradaTest(TestCase):
         self.assertNotIn("categoria_preferida", resposta.cookies)
         self.client.cookies["categoria_preferida"] = "Maria"
         self.assertEqual(len(self.nomes(self.client.get(reverse("cardapio")))), 2)
+
+
+class FixtureProdutosTest(TestCase):
+    """python manage.py loaddata produtos: carrega o cardápio do kit (o guia do E18 usa o Bolo de pote e o Bolo de festa)."""
+
+    fixtures = ["produtos"]
+
+    def test_carrega_os_produtos_do_kit(self):
+        self.assertEqual(Produto.objects.count(), 25)
+        self.assertEqual(Produto.objects.get(nome="Bolo de pote").preco, Decimal("9.00"))
+        self.assertEqual(Produto.objects.get(nome="Bolo de festa").preco, Decimal("90.00"))
+        self.assertFalse(Produto.objects.exclude(imagem="").exists())  # sem foto: o zip não leva a pasta media/
