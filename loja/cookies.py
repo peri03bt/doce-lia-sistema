@@ -1,9 +1,9 @@
-# Ajuda: guia do professor E19
+# Ajuda: guia do professor E20
 """Cookies da Doce Lia: o aviso e as preferências que o site lembra (Encontro 19).
 
 LGPD: só opções do cardápio e da encomenda, nunca nome, telefone, endereço, sabor (texto livre) ou
 sem lactose (dado de saúde é sensível). Preferência só se grava com aviso_cookies=sim, e todo valor
-lido é conferido, porque o cookie mora no navegador e o cliente pode trocar.
+lido é conferido, porque o cookie mora no navegador e o cliente pode trocar. LGPD
 """
 from cardapio.choices import Categoria
 from cardapio.models import Produto
@@ -66,10 +66,14 @@ def item_lembrado(request):
     }
 
 
-def lembrar_encomenda(request, resposta, encomenda, item):
-    """Depois da encomenda gravada: guarda forma, zona, produto e tamanho. item é o cleaned_data do ItemForm."""
+def lembrar_encomenda(request, resposta, encomenda):
+    """Depois da encomenda gravada (pela página de encomenda ou pelo carrinho): guarda forma e zona."""
     gravar_preferencia(request, resposta, COOKIE_FORMA, encomenda.forma)
     gravar_preferencia(request, resposta, COOKIE_ZONA, encomenda.zona)
+
+
+def lembrar_item(request, resposta, item):
+    """Depois da encomenda de um item só: guarda produto e tamanho. item é o cleaned_data do ItemForm."""
     gravar_preferencia(request, resposta, COOKIE_PRODUTO, item["produto"].pk)
     gravar_preferencia(request, resposta, COOKIE_TAMANHO, item["kg"])
 

@@ -1,10 +1,11 @@
-# Ajuda: guia do professor E19
+# Ajuda: guia do professor E20
 """Views do cardápio, baseadas em classe (CBV): a página com a lista e o JSON para quem consome por API."""
 from django.http import JsonResponse
 from django.views import View
 from django.views.generic import ListView
 
 from loja.cookies import COOKIE_CATEGORIA, categoria_lembrada, gravar_preferencia
+from loja.forms import AdicionarAoCarrinhoForm
 
 from .choices import Categoria
 from .models import Produto
@@ -44,6 +45,9 @@ class CardapioView(ListView):
         contexto["categorias"] = Categoria.choices
         contexto["categoria"] = self.categoria
         contexto["todas"] = self.TODAS
+        contexto["festa"] = Categoria.FESTA  # bolo de festa não entra no carrinho: precisa de tamanho
+        # auto_id=False: o mesmo form em todo cartão, sem id repetido; o <label> em volta liga o rótulo ao campo
+        contexto["form_carrinho"] = AdicionarAoCarrinhoForm(auto_id=False)
         return contexto
 
 

@@ -1,19 +1,20 @@
-# Ajuda: guia do professor E19
+# Ajuda: guia do professor E20
 """Views da loja, todas baseadas em classe (CBV): cada página escolhe a classe genérica do Django que já faz o trabalho."""
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView
 
 from cardapio.models import Produto
 
-from .conferir import data_aceita
+from .carrinho import Carrinho, cabe_no_carrinho, soma_dos_itens
+from .conferir import data_aceita, data_aceita_para_itens
 from .cookies import (COOKIE_AVISO, VALIDADE_AVISO, apagar_preferencias, encomenda_lembrada, item_lembrado,
-                      lembrar_encomenda)
-from .forms import EncomendaForm, ItemForm
+                      lembrar_encomenda, lembrar_item)
+from .forms import AdicionarAoCarrinhoForm, EncomendaForm, ItemForm
 from .models import Encomenda, ItemEncomenda
 
 
@@ -47,10 +48,72 @@ class EncomendaView(TemplateView):
             ItemEncomenda.objects.create(encomenda=nova, **item.cleaned_data)
             messages.success(request, f"Encomenda nº {nova.id} recebida! Obrigada, {nova.nome}.")
             resposta = redirect("encomenda_ok", id=nova.id)
-            lembrar_encomenda(request, resposta, nova, item.cleaned_data)  # o cookie vai neste mesmo objeto: um redirect novo perderia o Set-Cookie
+            # os cookies vão neste mesmo objeto: um redirect novo perderia o Set-Cookie
+            lembrar_encomenda(request, resposta, nova)
+            lembrar_item(request, resposta, item.cleaned_data)
             return resposta
         messages.error(request, "A encomenda não foi enviada. Confira os campos marcados.")
         return self.render_to_response({"form": form, "item": item})
+
+
+class CarrinhoView(TemplateView):
+    """O carrinho da sessão. GET mostra os itens; POST finaliza: confere a data de cada item e grava a encomenda."""
+
+    template_name = "loja/carrinho.html"
+
+    def contexto(self, itens, form):
+        return {"itens": itens, "soma": soma_dos_itens(itens), "form": form}
+
+    def get(self, request, *args, **kwargs):
+        itens = Carrinho(request).itens()
+        return self.render_to_response(self.contexto(itens, EncomendaForm(initial=encomenda_lembrada(request))))
+
+    def post(self, request, *args, **kwargs):
+        carrinho = Carrinho(request)
+        itens = carrinho.itens()
+        if not itens:
+            messages.error(request, "O carrinho está vazio. Escolha os doces no cardápio.")
+            return redirect("carrinho")
+        form = EncomendaForm(request.POST)
+        pedidos = [(item.produto, item.quantidade) for item in itens]
+        if form.is_valid() and data_aceita_para_itens(form, pedidos):
+            nova = carrinho.finalizar(form, itens)
+            messages.success(request, f"Encomenda nº {nova.id} recebida! Obrigada, {nova.nome}.")
+            resposta = redirect("encomenda_ok", id=nova.id)
+            lembrar_encomenda(request, resposta, nova)
+            return resposta
+        messages.error(request, "A encomenda não foi enviada. Confira os campos marcados.")
+        return self.render_to_response(self.contexto(itens, form))
+
+
+class CarrinhoAdicionarView(View):
+    """Botão Adicionar ao carrinho do cardápio. Só POST (GET dá 405). Bolo de festa vai para a encomenda."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, id, *args, **kwargs):
+        produto = get_object_or_404(Produto, id=id, disponivel=True)
+        if not cabe_no_carrinho(produto):
+            messages.info(request, f"{produto.nome} precisa do tamanho: faça a encomenda por aqui.")
+            return redirect("encomenda")
+        form = AdicionarAoCarrinhoForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Quantidade inválida: use um número a partir de 1.")
+            return redirect("cardapio")
+        Carrinho(request).somar(produto, form.cleaned_data["quantidade"])
+        messages.success(request, f"{produto.nome} entrou no carrinho.")
+        return redirect("carrinho")
+
+
+class CarrinhoEsvaziarView(View):
+    """Botão Esvaziar: é um form POST com a ficha do CSRF, nunca um link."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        Carrinho(request).esvaziar()
+        messages.info(request, "O carrinho foi esvaziado.")
+        return redirect("carrinho")
 
 
 class EncomendaOkView(DetailView):

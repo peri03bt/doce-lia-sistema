@@ -1,4 +1,4 @@
-# Ajuda: guia do professor E18
+# Ajuda: guia do professor E20
 """Confere a data da encomenda contra o produto (RN01, RN02, RN03, RN07).
 
 No E17 este arquivo lia o request.POST campo a campo. No E18 os formulários
@@ -27,10 +27,20 @@ def erros_de_data(produto, data_entrega, quantidade, hoje=None):
     return erros
 
 
-def data_aceita(form, item):
-    """Marca os erros no campo da data. Devolve True se está tudo certo."""
-    erros = erros_de_data(item.cleaned_data["produto"], form.cleaned_data["data_entrega"],
-                          item.cleaned_data["quantidade"])
+def data_aceita_para_itens(form, itens):
+    """Confere a data contra cada item (produto e quantidade) e marca os erros no campo da data.
+
+    Devolve True se está tudo certo. Serve à encomenda de um item e ao carrinho (Encontro 20).
+    """
+    data_entrega = form.cleaned_data["data_entrega"]
+    erros = []
+    for produto, quantidade in itens:
+        erros += erros_de_data(produto, data_entrega, quantidade)
     for erro in erros:
         form.add_error("data_entrega", erro)
     return not erros
+
+
+def data_aceita(form, item):
+    """A encomenda de um item só: o ItemForm."""
+    return data_aceita_para_itens(form, [(item.cleaned_data["produto"], item.cleaned_data["quantidade"])])

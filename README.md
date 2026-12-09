@@ -74,6 +74,9 @@ Usuário inventado, e-mail só Enter, senha inventada e guardada fora do código
 | `/cardapio/` | Cardápio | cardapio | Um cartão por produto (`{% for %}`) e filtro por categoria (`?categoria=pote`, `?categoria=todos`); com o aceite dos cookies, abre na última categoria vista |
 | `/encomenda/` | Encomenda | loja | Formulário (`EncomendaForm` e `ItemForm`) que confere as regras e grava a encomenda no banco |
 | `/encomenda/<id>/ok/` | Confirmação | loja | Número, itens, taxa e total da encomenda gravada |
+| `/carrinho/` | Carrinho | loja | Itens guardados na sessão (`loja/carrinho.py`), soma e o formulário que finaliza: confere a data de cada item e grava a encomenda numa transação |
+| `/carrinho/adicionar/<id>/` | (sem página) | loja | Só POST: botão Adicionar ao carrinho do cardápio; bolo de festa vai para `/encomenda/` |
+| `/carrinho/esvaziar/` | (sem página) | loja | Só POST: esvazia o carrinho da sessão |
 | `/sobre/` | Sobre | loja | A história da Doce Lia (fictícia) |
 | `/cookies/` | (sem página) | loja | Só POST: recebe Aceitar ou Recusar do aviso de cookies (`ResponderCookiesView`), grava `aviso_cookies` e volta para a página de origem; Recusar apaga as preferências (`loja/cookies.py`) |
 | `/contas/login/` | Entrar | Django (auth) | Login com o superusuário |

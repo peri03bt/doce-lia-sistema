@@ -28,3 +28,10 @@
 .aviso-cookies__conteudo p { font-size: var(--texto-p); }
 .aviso-cookies__botoes { display: flex; gap: var(--esp-2); flex-shrink: 0; }
 @media (max-width: 720px) { .aviso-cookies__conteudo { flex-direction: column; align-items: stretch; } .aviso-cookies__botoes .btn { flex: 1; } }
+
+/* Encontro 20 · botão Adicionar ao carrinho no cartão do cardápio e espaço do Esvaziar na página do carrinho */
+.cartao__carrinho { display: flex; align-items: flex-end; gap: var(--esp-2); flex-wrap: wrap; margin-top: var(--esp-3); }
+.cartao__carrinho label { display: flex; flex-direction: column; gap: var(--esp-1); font-weight: 700; font-size: var(--texto-p); }
+.cartao__carrinho input { width: 5.5em; padding: var(--esp-2); border: 2px solid var(--cor-borda); border-radius: calc(var(--raio) - 4px);
+  font: inherit; background: var(--cor-superficie); color: var(--cor-texto); }
+.carrinho__esvaziar { margin-bottom: var(--esp-6); }

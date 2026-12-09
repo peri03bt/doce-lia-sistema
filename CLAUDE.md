@@ -44,10 +44,11 @@ config/       settings.py · urls.py (admin/, contas/login e logout, cardapio/, 
 loja/         encomenda e páginas da loja
   choices.py    Forma, Zona, TaxaEntrega, StatusEncomenda, TamanhoBolo
   regras.py     regras puras, sem banco (RN01, RN02, RN03, RN06, RN07, RN10)
-  conferir.py   regras que dependem do produto e do banco (data_aceita)
+  conferir.py   regras que dependem do produto e do banco (data_aceita, data_aceita_para_itens)
   models.py     Encomenda, ItemEncomenda (FK Produto com PROTECT), bolos_de_festa_no_dia
   forms.py      EncomendaForm (ModelForm) e ItemForm (Form), com placeholder e máscara nos widgets
   formatos.py   conferência no servidor dos campos com máscara (formatar_telefone)
+  carrinho.py   Carrinho na sessão (só id e quantidade; bolo de festa não entra) e finalizar com transaction.atomic
   cookies.py    aviso e preferências em cookie (zona, forma, produto, tamanho, categoria): só com o aceite, valor sempre conferido, nada de dado pessoal
   views.py      todas as views da loja, inclusive EntrarView e SairView
 cardapio/     Produto (models.py), Categoria (choices.py), página e JSON (views.py)

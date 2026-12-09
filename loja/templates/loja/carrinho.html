@@ -1,0 +1,41 @@
+{# Ajuda: guia do professor E20 #}
+{% extends "base.html" %}
+
+{% block titulo %}Carrinho · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="secao">
+  <div class="container">
+    <h1>Carrinho</h1>
+    {% if itens %}
+      <table class="tabela">
+        <tr><th>Produto</th><th>Qtd</th><th>Subtotal</th></tr>
+        {% for item in itens %}
+          <tr>
+            <td>{{ item.produto.nome }}</td>
+            <td>{{ item.quantidade }}</td>
+            <td>R$ {{ item.subtotal|floatformat:2 }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+      <p class="preco">Soma dos itens: R$ {{ soma|floatformat:2 }}</p>
+      <p class="suave">A taxa de entrega entra na confirmação, conforme a zona. Bolo de festa é pela
+        <a href="{% url 'encomenda' %}">página de encomenda</a>, porque precisa do tamanho.</p>
+
+      <form method="post" action="{% url 'carrinho_esvaziar' %}" class="carrinho__esvaziar">
+        {% csrf_token %}
+        <button type="submit" class="btn btn--secundario">Esvaziar o carrinho</button>
+      </form>
+
+      <h2>Finalizar a encomenda</h2>
+      <form method="post" class="form cartao">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn">Finalizar encomenda</button>
+      </form>
+    {% else %}
+      <p>O carrinho está vazio. <a href="{% url 'cardapio' %}">Escolha os doces no cardápio.</a></p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,5 +1,5 @@
-# Ajuda: guia do professor E18
-"""Formulários da encomenda: um ModelForm (grava a Encomenda) e um Form (dados do item)."""
+# Ajuda: guia do professor E20
+"""Formulários da encomenda: um ModelForm (grava a Encomenda), um Form (dados do item) e a quantidade do carrinho."""
 from decimal import Decimal
 
 from django import forms
@@ -79,3 +79,10 @@ class ItemForm(forms.Form):
         elif produto and produto.categoria != Categoria.FESTA:
             dados["kg"] = None
         return dados
+
+
+class AdicionarAoCarrinhoForm(forms.Form):
+    """Botão Adicionar ao carrinho, um por cartão do cardápio. Acima de 50 o carrinho segura em 50."""
+
+    quantidade = forms.IntegerField(min_value=1, initial=1, widget=forms.NumberInput(
+        attrs={"placeholder": "Ex.: 2", "min": "1", "max": "50", "inputmode": "numeric"}))
