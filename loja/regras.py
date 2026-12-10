@@ -1,11 +1,11 @@
-# Ajuda: guia do professor E18
+# Ajuda: guia do professor E21
 # As regras do kit (Encontro 06), sem assert e sem print.
 # As opções (forma, zona, categoria) vêm dos choices.py; aqui não tem banco.
 from decimal import Decimal
 
 from cardapio.choices import Categoria
 
-from .choices import Forma, Zona
+from .choices import Forma, StatusEncomenda, Zona
 
 
 def epoca_sao_joao(data):
@@ -57,3 +57,28 @@ LIMITE_FESTA_POR_DIA = 6
 # RN02: no máximo 6 bolos de festa por data de entrega
 def cabe_no_dia(ja_no_dia, quantidade):
     return ja_no_dia + quantidade <= LIMITE_FESTA_POR_DIA
+
+
+# RN09: recebida → confirmada → pronta → entregue; cancelada pode acontecer antes de entregue.
+# Cada status aponta para o seguinte. Entregue e cancelada não estão aqui: são o fim do caminho.
+PROXIMO_STATUS = {
+    StatusEncomenda.RECEBIDA: StatusEncomenda.CONFIRMADA,
+    StatusEncomenda.CONFIRMADA: StatusEncomenda.PRONTA,
+    StatusEncomenda.PRONTA: StatusEncomenda.ENTREGUE,
+}
+
+
+def status_permitidos(atual):
+    """RN09: para onde a encomenda pode ir a partir do status atual. Fim do caminho: lista vazia."""
+    if atual in PROXIMO_STATUS:
+        return [PROXIMO_STATUS[atual], StatusEncomenda.CANCELADA]
+    return []
+
+
+# RF10: total em reais das encomendas de um dia, sem as canceladas
+def total_do_dia(encomendas):
+    total = Decimal("0.00")
+    for encomenda in encomendas:
+        if encomenda.status != StatusEncomenda.CANCELADA:
+            total = total + encomenda.total()
+    return total

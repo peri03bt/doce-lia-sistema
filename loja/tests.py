@@ -1,10 +1,10 @@
 # Ajuda: ninguém
-"""Testes da loja: páginas, encomenda (regras RN01, RN02, RN06), login e logout. Só dados fictícios."""
+"""Testes da loja: páginas, encomenda (RN01, RN02, RN06), painel (RN09, RF10), login e logout. Só dados fictícios."""
 from datetime import date, timedelta
 from decimal import Decimal
 
 from django import forms
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
@@ -12,10 +12,15 @@ from django.urls import reverse
 from cardapio.choices import Categoria
 from cardapio.models import Produto
 
-from .choices import Forma, Zona
+from contas.forms import CadastroForm
+
+from .choices import Forma, StatusEncomenda, Zona
 from .cookies import PREFERENCIAS
-from .forms import AdicionarAoCarrinhoForm, EncomendaForm, ItemForm
+from .forms import AdicionarAoCarrinhoForm, DiaDoPainelForm, EncomendaForm, ItemForm
 from .models import Encomenda
+from .regras import status_permitidos, total_do_dia
+
+Usuario = get_user_model()
 
 
 def mensagens(resposta):
@@ -36,9 +41,9 @@ class PaginasTest(TestCase):
         self.assertContains(resposta, "R$ 9,00")
         self.assertContains(resposta, "img/pote.svg")  # sem foto, mostra o desenho da categoria
 
-    def test_pedidos_exige_login(self):
-        resposta = self.client.get(reverse("pedidos"))
-        self.assertRedirects(resposta, f"{reverse('login')}?next={reverse('pedidos')}")
+    def test_painel_exige_login(self):
+        resposta = self.client.get(reverse("painel"))
+        self.assertRedirects(resposta, f"{reverse('login')}?next={reverse('painel')}")
 
     def test_confirmacao_de_encomenda_inexistente_da_404(self):
         self.assertEqual(self.client.get(reverse("encomenda_ok", args=[999])).status_code, 404)
@@ -63,24 +68,6 @@ class EncomendaTest(TestCase):
         self.assertRedirects(resposta, reverse("encomenda_ok", args=[encomenda.id]))
         self.assertEqual(encomenda.total(), Decimal("36.00"))
         self.assertIn(("sucesso", f"Encomenda nº {encomenda.id} recebida! Obrigada, Cliente Teste."), mensagens(resposta))
-
-    def test_pedidos_lista_as_encomendas_do_banco(self):
-        self.client.post(reverse("encomenda"), self.dados(nome="Primeira Cliente"))
-        self.client.post(reverse("encomenda"), self.dados(nome="Segunda Cliente", quantidade=2))
-        self.client.force_login(User.objects.create_user("dona", password="senha-teste-123"))
-        resposta = self.client.get(reverse("pedidos"))
-        self.assertEqual([p.nome for p in resposta.context["pedidos"]], ["Segunda Cliente", "Primeira Cliente"])
-        self.assertContains(resposta, "2 × Brigadeiro de pote")
-        self.assertContains(resposta, "R$ 24,00")
-        self.assertContains(resposta, "Recebida")
-
-    def test_pedidos_nao_faz_consulta_por_linha(self):
-        self.client.force_login(User.objects.create_user("dona", password="senha-teste-123"))
-        for _ in range(3):
-            self.client.post(reverse("encomenda"), self.dados())
-        # sessão, usuário, encomendas, itens e produtos: o número não cresce com a quantidade de pedidos
-        with self.assertNumQueries(5):
-            self.client.get(reverse("pedidos"))
 
     def test_encomenda_invalida_nao_grava_e_avisa(self):
         resposta = self.client.post(reverse("encomenda"), self.dados(nome=""))
@@ -114,27 +101,36 @@ class EncomendaTest(TestCase):
 class LoginTest(TestCase):
     @classmethod
     def setUpTestData(cls):
-        User.objects.create_user("teste", password="senha-teste-123")
+        Usuario.objects.create_user("teste", password="senha-teste-123")
 
     def test_login_errado_avisa(self):
         resposta = self.client.post(reverse("login"), {"username": "teste", "password": "errada"})
         self.assertIn(("erro", "Usuário ou senha errados. Maiúscula e minúscula fazem diferença."), mensagens(resposta))
 
-    def test_login_certo_abre_pedidos_e_avisa(self):
-        resposta = self.client.post(reverse("login"), {"username": "teste", "password": "senha-teste-123", "next": reverse("pedidos")})
-        self.assertRedirects(resposta, reverse("pedidos"))
-        self.assertIn(("sucesso", "Olá, teste! Você entrou na área da Dona Lia."), mensagens(resposta))
+    def test_login_certo_volta_para_o_next_e_avisa(self):
+        resposta = self.client.post(reverse("login"), {"username": "teste", "password": "senha-teste-123", "next": reverse("carrinho")})
+        self.assertRedirects(resposta, reverse("carrinho"))
+        self.assertIn(("sucesso", "Olá, teste! Você entrou."), mensagens(resposta))
+
+    def test_cliente_sem_next_vai_para_o_inicio(self):
+        resposta = self.client.post(reverse("login"), {"username": "teste", "password": "senha-teste-123"})
+        self.assertRedirects(resposta, reverse("inicio"))
+
+    def test_equipe_sem_next_vai_para_o_painel(self):
+        Usuario.objects.create_user("dona", password="senha-teste-123", is_staff=True)
+        resposta = self.client.post(reverse("login"), {"username": "dona", "password": "senha-teste-123"})
+        self.assertRedirects(resposta, reverse("painel"))
 
     def test_logout_avisa(self):
         self.client.login(username="teste", password="senha-teste-123")
         resposta = self.client.post(reverse("logout"))
-        self.assertIn(("info", "Você saiu da área da Dona Lia."), mensagens(resposta))
+        self.assertIn(("info", "Você saiu da sua conta."), mensagens(resposta))
 
 
 class FormulariosPadraoTest(TestCase):
     """Regra do projeto: todo campo de digitação tem placeholder; toda lista começa com "Escolha..."."""
 
-    FORMULARIOS = (EncomendaForm, ItemForm, AdicionarAoCarrinhoForm)
+    FORMULARIOS = (EncomendaForm, ItemForm, AdicionarAoCarrinhoForm, DiaDoPainelForm, CadastroForm)
 
     def test_todo_campo_de_digitacao_tem_placeholder(self):
         for formulario in self.FORMULARIOS:
@@ -212,7 +208,8 @@ class CookiesTest(TestCase):
     def test_entrega_com_aceite_grava_so_as_opcoes(self):
         self.client.cookies["aviso_cookies"] = "sim"
         resposta = self.client.post(reverse("encomenda"), self.entrega(produto=self.festa.id, kg="1.5"))
-        gravados = {nome: resposta.cookies[nome].value for nome in resposta.cookies if nome != "messages"}
+        # messages e sessionid são do Django (o sessionid é só um número; a sessão guarda o nº da encomenda no servidor)
+        gravados = {nome: resposta.cookies[nome].value for nome in resposta.cookies if nome not in ("messages", "sessionid")}
         # nada de nome, telefone, endereço, sabor ou sem lactose
         self.assertEqual(gravados, {"forma_preferida": "entrega", "zona_preferida": "2",
                                     "produto_preferido": str(self.festa.id), "tamanho_preferido": "1.5"})
@@ -376,3 +373,177 @@ class CarrinhoFlutuanteTest(TestCase):
     def test_pagina_do_carrinho_nao_repete_o_botao(self):
         self.adicionar(self.pote, 1)
         self.assertNotContains(self.client.get(reverse("carrinho")), 'popovertarget="carrinho-modal"')
+
+
+class StatusRegraTest(TestCase):
+    """RN09 e RF10 em regras.py: sem servidor."""
+
+    def test_cada_status_vai_para_o_seguinte_ou_cancelada(self):
+        self.assertEqual(status_permitidos(StatusEncomenda.RECEBIDA), [StatusEncomenda.CONFIRMADA, StatusEncomenda.CANCELADA])
+        self.assertEqual(status_permitidos("confirmada"), [StatusEncomenda.PRONTA, StatusEncomenda.CANCELADA])
+        self.assertEqual(status_permitidos(StatusEncomenda.PRONTA), [StatusEncomenda.ENTREGUE, StatusEncomenda.CANCELADA])
+
+    def test_entregue_e_cancelada_sao_o_fim_do_caminho(self):
+        self.assertEqual(status_permitidos(StatusEncomenda.ENTREGUE), [])
+        self.assertEqual(status_permitidos(StatusEncomenda.CANCELADA), [])
+
+    def test_total_do_dia_vazio_e_zero(self):
+        self.assertEqual(total_do_dia([]), Decimal("0.00"))
+
+
+class PainelTest(TestCase):
+    """Encontro 21: a área da Dona Lia. Só a equipe (is_staff) entra; lista do dia, status (RN09) e total (RF10)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.pote = Produto.objects.create(nome="Brigadeiro de pote", categoria=Categoria.POTE, preco=Decimal("12.00"))
+        cls.dia = date.today() + timedelta(days=10)
+        cls.dona = Usuario.objects.create_user("dona", password="senha-teste-123", is_staff=True)
+        cls.cliente = Usuario.objects.create_user("cliente", password="senha-teste-123")
+
+    def encomenda(self, nome="Cliente Teste", quantidade=1, dia=None, status=StatusEncomenda.RECEBIDA):
+        nova = Encomenda.objects.create(nome=nome, telefone="(00) 00000-0000", data_entrega=dia or self.dia,
+                                        forma=Forma.RETIRADA, status=status)
+        nova.itens.create(produto=self.pote, quantidade=quantidade)
+        return nova
+
+    def painel(self, dia=None):
+        return self.client.get(reverse("painel"), {"data": (dia or self.dia).isoformat()})
+
+    def test_lista_so_o_dia_escolhido_na_ordem_de_chegada(self):
+        self.encomenda("Primeira Cliente")
+        self.encomenda("Segunda Cliente", quantidade=2)
+        self.encomenda("Outro Dia", dia=self.dia + timedelta(days=1))
+        self.client.force_login(self.dona)
+        resposta = self.painel()
+        self.assertEqual([e.nome for e in resposta.context["encomendas"]], ["Primeira Cliente", "Segunda Cliente"])
+        self.assertContains(resposta, "2 × Brigadeiro de pote")
+        self.assertContains(resposta, "Marcar como confirmada")
+
+    def test_sem_data_abre_no_dia_de_hoje(self):
+        self.client.force_login(self.dona)
+        self.assertEqual(self.client.get(reverse("painel")).context["dia"], date.today())
+
+    def test_total_do_dia_sem_as_canceladas(self):
+        self.encomenda(quantidade=1)
+        self.encomenda(quantidade=2)
+        self.encomenda(quantidade=5, status=StatusEncomenda.CANCELADA)
+        self.client.force_login(self.dona)
+        resposta = self.painel()
+        self.assertEqual(resposta.context["total_do_dia"], Decimal("36.00"))
+        self.assertContains(resposta, "R$ 36,00")
+
+    def test_dia_vazio_avisa_e_soma_zero(self):
+        self.client.force_login(self.dona)
+        resposta = self.painel()
+        self.assertContains(resposta, "Nenhuma encomenda para esse dia.")
+        self.assertContains(resposta, "R$ 0,00")
+
+    def test_cliente_logado_nao_ve_o_painel(self):
+        self.client.force_login(self.cliente)
+        resposta = self.painel()
+        self.assertRedirects(resposta, reverse("inicio"))
+        self.assertIn(("aviso", "Essa página é só da equipe da Doce Lia."), mensagens(resposta))
+
+    def test_painel_nao_faz_consulta_por_linha(self):
+        for _ in range(3):
+            self.encomenda()
+        self.client.force_login(self.dona)
+        # sessão, usuário, encomendas, itens e produtos: o número não cresce com a quantidade de encomendas
+        with self.assertNumQueries(5):
+            self.painel()
+
+    def test_mudar_para_o_proximo_status_grava_e_volta_ao_dia(self):
+        encomenda = self.encomenda()
+        self.client.force_login(self.dona)
+        resposta = self.client.post(reverse("painel_status", args=[encomenda.id]), {"status": StatusEncomenda.CONFIRMADA})
+        self.assertRedirects(resposta, f"{reverse('painel')}?data={self.dia.isoformat()}")
+        encomenda.refresh_from_db()
+        self.assertEqual(encomenda.status, StatusEncomenda.CONFIRMADA)
+        self.assertIn(("sucesso", f"Encomenda nº {encomenda.id}: confirmada."), mensagens(resposta))
+
+    def test_pular_status_e_recusado(self):
+        encomenda = self.encomenda()
+        self.client.force_login(self.dona)
+        for invalido in (StatusEncomenda.ENTREGUE, "voando", ""):
+            with self.subTest(status=invalido):
+                resposta = self.client.post(reverse("painel_status", args=[encomenda.id]), {"status": invalido})
+                encomenda.refresh_from_db()
+                self.assertEqual(encomenda.status, StatusEncomenda.RECEBIDA)
+                self.assertIn(("erro", "Essa mudança de status não é permitida."), mensagens(resposta))
+
+    def test_entregue_fica_sem_botao(self):
+        self.encomenda(status=StatusEncomenda.ENTREGUE)
+        self.client.force_login(self.dona)
+        resposta = self.painel()
+        self.assertNotContains(resposta, "Marcar como")
+        self.assertContains(resposta, "Fim do caminho")
+
+    def test_status_por_get_da_405(self):
+        encomenda = self.encomenda()
+        self.client.force_login(self.dona)
+        self.assertEqual(self.client.get(reverse("painel_status", args=[encomenda.id])).status_code, 405)
+
+    def test_cliente_nao_muda_status(self):
+        encomenda = self.encomenda()
+        self.client.force_login(self.cliente)
+        self.client.post(reverse("painel_status", args=[encomenda.id]), {"status": StatusEncomenda.CONFIRMADA})
+        encomenda.refresh_from_db()
+        self.assertEqual(encomenda.status, StatusEncomenda.RECEBIDA)
+
+
+class ConfirmacaoProtegidaTest(TestCase):
+    """/encomenda/<id>/ok/ só abre para a equipe, o dono da conta ou quem fez a encomenda neste navegador."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.pote = Produto.objects.create(nome="Brigadeiro de pote", categoria=Categoria.POTE, preco=Decimal("12.00"))
+        cls.dona = Usuario.objects.create_user("dona", password="senha-teste-123", is_staff=True)
+        cls.cliente = Usuario.objects.create_user("cliente", password="senha-teste-123")
+        cls.outro = Usuario.objects.create_user("outro", password="senha-teste-123")
+
+    def dados(self):
+        return {"nome": "Cliente Teste", "telefone": "00000000000", "data_entrega": (date.today() + timedelta(days=10)).isoformat(),
+                "forma": Forma.RETIRADA, "produto": self.pote.id, "sabor": "Chocolate", "quantidade": 1}
+
+    def confirmacao(self, encomenda):
+        return self.client.get(reverse("encomenda_ok", args=[encomenda.id]))
+
+    def test_visitante_ve_a_que_acabou_de_fazer(self):
+        self.client.post(reverse("encomenda"), self.dados())
+        self.assertEqual(self.confirmacao(Encomenda.objects.get()).status_code, 200)
+
+    def test_outro_navegador_nao_ve(self):
+        self.client.post(reverse("encomenda"), self.dados())
+        encomenda = Encomenda.objects.get()
+        self.client.logout()  # sessão nova: como outra pessoa trocando o número no endereço
+        self.assertEqual(self.confirmacao(encomenda).status_code, 404)
+
+    def test_dono_da_conta_ve_mesmo_depois_de_sair_e_entrar(self):
+        self.client.force_login(self.cliente)
+        self.client.post(reverse("encomenda"), self.dados())
+        encomenda = Encomenda.objects.get()
+        self.client.logout()
+        self.client.force_login(self.cliente)
+        self.assertEqual(self.confirmacao(encomenda).status_code, 200)
+
+    def test_outro_cliente_logado_nao_ve(self):
+        self.client.force_login(self.cliente)
+        self.client.post(reverse("encomenda"), self.dados())
+        encomenda = Encomenda.objects.get()
+        self.client.logout()
+        self.client.force_login(self.outro)
+        self.assertEqual(self.confirmacao(encomenda).status_code, 404)
+
+    def test_equipe_ve_qualquer_uma(self):
+        self.client.post(reverse("encomenda"), self.dados())
+        encomenda = Encomenda.objects.get()
+        self.client.logout()
+        self.client.force_login(self.dona)
+        self.assertEqual(self.confirmacao(encomenda).status_code, 200)
+
+    def test_finalizar_o_carrinho_tambem_libera_a_confirmacao(self):
+        self.client.post(reverse("carrinho_adicionar", args=[self.pote.id]), {"quantidade": 1})
+        dados = {k: v for k, v in self.dados().items() if k not in ("produto", "sabor", "quantidade")}
+        resposta = self.client.post(reverse("carrinho"), dados)
+        self.assertRedirects(resposta, reverse("encomenda_ok", args=[Encomenda.objects.get().id]))

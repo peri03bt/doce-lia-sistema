@@ -1,21 +1,39 @@
-# Ajuda: guia do professor E20
+# Ajuda: guia do professor E21
 """Views da loja, todas baseadas em classe (CBV): cada página escolhe a classe genérica do Django que já faz o trabalho."""
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import LoginView, LogoutView
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import DetailView, ListView, TemplateView
 
 from cardapio.models import Produto
+from contas.mixins import SoEquipeMixin
 
+from .acesso import guardar_na_sessao, pode_ver_encomenda
 from .carrinho import Carrinho, cabe_no_carrinho, soma_dos_itens
 from .conferir import data_aceita, data_aceita_para_itens
 from .cookies import (COOKIE_AVISO, VALIDADE_AVISO, apagar_preferencias, encomenda_lembrada, item_lembrado,
                       lembrar_encomenda, lembrar_item)
-from .forms import AdicionarAoCarrinhoForm, EncomendaForm, ItemForm
+from .forms import AdicionarAoCarrinhoForm, DiaDoPainelForm, EncomendaForm, ItemForm
 from .models import Encomenda, ItemEncomenda
+from .regras import total_do_dia
+
+
+def dados_iniciais(request):
+    """A encomenda abre com as escolhas lembradas pelos cookies e, para quem entrou, com os dados da conta."""
+    iniciais = encomenda_lembrada(request)
+    if request.user.is_authenticated:
+        iniciais.update({campo: valor for campo, valor in request.user.dados_da_encomenda().items() if valor})
+    return iniciais
+
+
+def ligar_ao_cliente(request, form):
+    """Quem está logado fica ligado à encomenda; visitante sem conta deixa o campo usuario vazio."""
+    if request.user.is_authenticated:
+        form.instance.usuario = request.user
 
 
 class InicioView(TemplateView):
@@ -34,7 +52,7 @@ class EncomendaView(TemplateView):
 
     def get(self, request, *args, **kwargs):
         # Com o aceite, a encomenda abre com as escolhas da última vez (forma, zona, produto e tamanho).
-        form = EncomendaForm(initial=encomenda_lembrada(request))
+        form = EncomendaForm(initial=dados_iniciais(request))
         item = ItemForm(initial=item_lembrado(request))
         return self.render_to_response({"form": form, "item": item})
 
@@ -44,8 +62,10 @@ class EncomendaView(TemplateView):
         form_ok = form.is_valid()  # os dois rodam sempre, para mostrar todos os erros de uma vez
         item_ok = item.is_valid()
         if form_ok and item_ok and data_aceita(form, item):
+            ligar_ao_cliente(request, form)
             nova = form.save()
             ItemEncomenda.objects.create(encomenda=nova, **item.cleaned_data)
+            guardar_na_sessao(request, nova)
             messages.success(request, f"Encomenda nº {nova.id} recebida! Obrigada, {nova.nome}.")
             resposta = redirect("encomenda_ok", id=nova.id)
             # os cookies vão neste mesmo objeto: um redirect novo perderia o Set-Cookie
@@ -66,7 +86,7 @@ class CarrinhoView(TemplateView):
 
     def get(self, request, *args, **kwargs):
         itens = Carrinho(request).itens()
-        return self.render_to_response(self.contexto(itens, EncomendaForm(initial=encomenda_lembrada(request))))
+        return self.render_to_response(self.contexto(itens, EncomendaForm(initial=dados_iniciais(request))))
 
     def post(self, request, *args, **kwargs):
         carrinho = Carrinho(request)
@@ -77,7 +97,9 @@ class CarrinhoView(TemplateView):
         form = EncomendaForm(request.POST)
         pedidos = [(item.produto, item.quantidade) for item in itens]
         if form.is_valid() and data_aceita_para_itens(form, pedidos):
+            ligar_ao_cliente(request, form)
             nova = carrinho.finalizar(form, itens)
+            guardar_na_sessao(request, nova)
             messages.success(request, f"Encomenda nº {nova.id} recebida! Obrigada, {nova.nome}.")
             resposta = redirect("encomenda_ok", id=nova.id)
             lembrar_encomenda(request, resposta, nova)
@@ -122,48 +144,61 @@ class EncomendaOkView(DetailView):
     context_object_name = "encomenda"
     template_name = "loja/encomenda_ok.html"
 
+    def get_object(self, queryset=None):
+        encomenda = super().get_object(queryset)
+        # 404, e não 403: quem não pode ver nem fica sabendo que o número existe
+        if not pode_ver_encomenda(self.request, encomenda):
+            raise Http404("Encomenda não encontrada.")
+        return encomenda
+
 
 class SobreView(TemplateView):
     template_name = "loja/sobre.html"
 
 
-class PedidosView(LoginRequiredMixin, ListView):
-    """Área da Dona Lia: só entra quem fez login. Lista as encomendas do banco, a mais nova primeiro."""
+class PainelView(SoEquipeMixin, ListView):
+    """Área da Dona Lia: as encomendas de um dia (?data=, ou hoje), na ordem em que chegaram, e o total do dia."""
 
-    template_name = "loja/pedidos.html"
-    context_object_name = "pedidos"
-    # Os itens e os produtos vêm junto: sem isso, cada linha da tabela faria duas consultas a mais.
-    queryset = Encomenda.objects.prefetch_related("itens__produto").order_by("-criada_em")
+    template_name = "loja/painel.html"
+    context_object_name = "encomendas"
+
+    def get(self, request, *args, **kwargs):
+        self.form = DiaDoPainelForm(request.GET)
+        self.dia = self.form.cleaned_data["data"] if self.form.is_valid() else timezone.localdate()
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):
+        # Os itens e os produtos vêm junto: sem isso, cada linha da tabela faria duas consultas a mais.
+        encomendas = Encomenda.objects.filter(data_entrega=self.dia).order_by("criada_em")
+        return encomendas.prefetch_related("itens__produto")
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["dia"] = self.dia
+        contexto["form"] = DiaDoPainelForm(initial={"data": self.dia})
+        contexto["total_do_dia"] = total_do_dia(self.object_list)  # RF10
+        return contexto
+
+
+class PainelStatusView(SoEquipeMixin, View):
+    """Botão Marcar como... do painel. Só POST (GET dá 405). RN09: só aceita o próximo status ou cancelada."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, id, *args, **kwargs):
+        encomenda = get_object_or_404(Encomenda, id=id)
+        novo = request.POST.get("status")
+        if novo in encomenda.proximos_status():
+            encomenda.status = novo
+            encomenda.save(update_fields=["status"])
+            messages.success(request, f"Encomenda nº {encomenda.id}: {encomenda.get_status_display().lower()}.")
+        else:
+            messages.error(request, "Essa mudança de status não é permitida.")
+        return redirect(f"{reverse('painel')}?data={encomenda.data_entrega.isoformat()}")
 
 
 class DesignSystemView(TemplateView):
     template_name = "loja/design_system.html"
-
-
-class EntrarView(LoginView):
-    """Login da área da Dona Lia, com o resultado em mensagem (toast)."""
-
-    def get(self, request, *args, **kwargs):
-        if request.user.is_authenticated and request.GET.get("next"):
-            messages.warning(request, "Sua conta não tem acesso a esta página.")
-        return super().get(request, *args, **kwargs)
-
-    def form_valid(self, form):
-        messages.success(self.request, f"Olá, {form.get_user().get_username()}! Você entrou na área da Dona Lia.")
-        return super().form_valid(form)
-
-    def form_invalid(self, form):
-        messages.error(self.request, "Usuário ou senha errados. Maiúscula e minúscula fazem diferença.")
-        return super().form_invalid(form)
-
-
-class SairView(LogoutView):
-    """Logout com aviso de saída (toast)."""
-
-    def post(self, request, *args, **kwargs):
-        resposta = super().post(request, *args, **kwargs)
-        messages.info(request, "Você saiu da área da Dona Lia.")
-        return resposta
 
 
 class ResponderCookiesView(View):

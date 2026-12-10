@@ -1,4 +1,4 @@
-{# Ajuda: guia do professor E20 #}
+{# Ajuda: guia do professor E21 #}
 {% load static %}
 {% with pagina=request.resolver_match.url_name %}
 <header class="topo">
@@ -13,8 +13,10 @@
         <li><a href="{% url 'cardapio' %}" {% if pagina == "cardapio" %}class="ativo" aria-current="page"{% endif %}>Cardápio</a></li>
         <li><a href="{% url 'encomenda' %}" {% if pagina == "encomenda" %}class="ativo" aria-current="page"{% endif %}>Encomenda</a></li>
         <li><a href="{% url 'sobre' %}" {% if pagina == "sobre" %}class="ativo" aria-current="page"{% endif %}>Sobre</a></li>
+        {% if user.is_staff %}
+          <li><a href="{% url 'painel' %}" {% if pagina == "painel" %}class="ativo" aria-current="page"{% endif %}>Painel</a></li>
+        {% endif %}
         {% if user.is_authenticated %}
-          <li><a href="{% url 'pedidos' %}" {% if pagina == "pedidos" %}class="ativo" aria-current="page"{% endif %}>Pedidos</a></li>
           <li>
             <form method="post" action="{% url 'logout' %}">
               {% csrf_token %}
@@ -23,6 +25,7 @@
           </li>
         {% else %}
           <li><a href="{% url 'login' %}" {% if pagina == "login" %}class="ativo" aria-current="page"{% endif %}>Entrar</a></li>
+          <li><a href="{% url 'cadastro' %}" {% if pagina == "cadastro" %}class="ativo" aria-current="page"{% endif %}>Criar conta</a></li>
         {% endif %}
       </ul>
     </nav>

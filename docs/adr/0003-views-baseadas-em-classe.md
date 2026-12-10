@@ -2,6 +2,8 @@
 
 Data: 2026-12-04 · Status: aceito · Commits/Branch: projeto sem git
 
+Atualizado em 2026-12-10 (E21): exemplos da tabela apontam para as views novas; a área da Dona Lia passou de `LoginRequiredMixin` para `SoEquipeMixin` (ver ADR 0007). A decisão não mudou.
+
 ## 1. Contexto
 O projeto nasceu com views em função (`def inicio(request)`), o primeiro formato que a turma aprende. Com login, formulários e mensagens, as funções passaram a repetir o que as classes genéricas do Django já fazem (renderizar template, buscar objeto ou 404, exigir login). O dono decidiu adotar CBV como padrão.
 
@@ -16,8 +18,9 @@ Toda view é uma classe, escolhida pela tarefa:
 | Um objeto pelo id, com 404 | `DetailView` | `loja/views.py::EncomendaOkView` |
 | Formulário com regra extra (dois forms, PRG) | `TemplateView` com `get` e `post` | `loja/views.py::EncomendaView` |
 | JSON | `View` com `get` devolvendo `JsonResponse` | `cardapio/views.py::CardapioJsonView` |
-| Exige login | `LoginRequiredMixin` primeiro na herança | `loja/views.py::PedidosView` |
-| Login e logout | `LoginView` / `LogoutView` herdadas | `loja/views.py::EntrarView`, `SairView` |
+| Só equipe (`is_staff`) | `SoEquipeMixin` primeiro na herança | `loja/views.py::PainelView`, `PainelStatusView` |
+| Login e logout | `LoginView` / `LogoutView` herdadas | `contas/views.py::EntrarView`, `SairView` |
+| Cadastro | `CreateView` com o `UserCreationForm` estendido | `contas/views.py::CadastroView` |
 
 Nome da classe: assunto + `View` (`EncomendaView`). A rota chama `.as_view()` e mantém o `name=` de antes.
 

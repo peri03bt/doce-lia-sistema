@@ -6,7 +6,7 @@ import tempfile
 from decimal import Decimal
 from io import StringIO
 
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -106,7 +106,7 @@ class ImagemDoProdutoTest(TestCase):
     def test_trocar_pelo_admin_apaga_a_antiga(self):
         produto = self.novo_produto()
         antiga = produto.imagem.name
-        self.client.force_login(User.objects.create_superuser("dona", "dona@exemplo.com", "x"))
+        self.client.force_login(get_user_model().objects.create_superuser("dona", "dona@exemplo.com", "x"))
         dados = {"nome": produto.nome, "categoria": produto.categoria, "descricao": "", "preco": "90.00",
                  "unidade": "unidade", "disponivel": "on", "imagem": self.foto("nova.gif")}
         with self.captureOnCommitCallbacks(execute=True):

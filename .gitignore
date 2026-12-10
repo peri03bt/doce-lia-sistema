@@ -4,7 +4,7 @@
 __pycache__/
 *.pyc
 # Banco local e cópias de segurança (cada um gera o seu com o migrate)
-db.sqlite3
+db.sqlite3*
 db_backup.sqlite3
 # Imagens enviadas pelo admin (uploads)
 media/

@@ -39,9 +39,13 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "contas",
     "loja",
     "cardapio",
 ]
+
+# O usuário do sistema é o contas.Usuario (E21). Trocar depois do primeiro migrate exige banco novo: ver ADR 0007.
+AUTH_USER_MODEL = "contas.Usuario"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -127,9 +131,9 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
-# Login da área da Dona Lia (página Pedidos)
+# Login (E21): a Dona Lia vai para o painel e o cliente volta para o início (contas/views.py::EntrarView)
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "pedidos"
+LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "inicio"
 
 # Mensagens (Encontro 17): a tag vira o nome da classe do design system (alerta--sucesso, alerta--erro...)

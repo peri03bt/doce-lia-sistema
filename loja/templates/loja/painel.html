@@ -1,0 +1,57 @@
+{# Ajuda: guia do professor E21 #}
+{% extends "base.html" %}
+
+{% block titulo %}Painel · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="secao">
+  <div class="container">
+    <h1>Encomendas do dia</h1>
+    <p class="suave">Olá, {{ user.first_name|default:user.username }}. Só a equipe da Doce Lia vê esta página. A encomenda que chegou primeiro aparece primeiro.</p>
+
+    <form method="get" class="filtros" aria-label="Escolher o dia">
+      <label for="{{ form.data.id_for_label }}" class="suave">Data de entrega</label>
+      {{ form.data }}
+      <button type="submit" class="btn btn--secundario">Ver o dia</button>
+    </form>
+
+    <p class="preco">Total do dia {{ dia|date:"d/m/Y" }}: R$ {{ total_do_dia|floatformat:2 }} <small class="suave">(sem as canceladas)</small></p>
+
+    <table class="tabela">
+      <thead><tr><th>#</th><th>Cliente</th><th>Itens</th><th>Entrega</th><th>Total</th><th>Status</th><th>Mudar status</th></tr></thead>
+      <tbody>
+        {% for encomenda in encomendas %}
+          <tr>
+            <td><a href="{% url 'encomenda_ok' encomenda.id %}">{{ encomenda.id }}</a></td>
+            <td>{{ encomenda.nome }}<br><small class="suave">{{ encomenda.telefone }}{% if encomenda.usuario_id %} · com conta{% endif %}</small>{% if encomenda.sem_lactose %}<br><span class="selo">Sem lactose</span>{% endif %}</td>
+            <td>
+              {% for item in encomenda.itens.all %}
+                {{ item.quantidade }} × {{ item.produto.nome }}{% if item.kg %} ({{ item.kg|floatformat:1 }} kg){% endif %}{% if item.sabor %} · {{ item.sabor }}{% endif %}{% if not forloop.last %}<br>{% endif %}
+              {% endfor %}
+            </td>
+            <td>{{ encomenda.get_forma_display }}{% if encomenda.zona %}<br><small class="suave">{{ encomenda.get_zona_display }}<br>{{ encomenda.endereco }}</small>{% endif %}</td>
+            <td>R$ {{ encomenda.total|floatformat:2 }}</td>
+            <td><span class="selo{% if encomenda.cancelada %} selo--neutro{% endif %}">{{ encomenda.get_status_display }}</span></td>
+            <td>
+              {# RN09: só o próximo status e cancelada; entregue e cancelada ficam sem botão #}
+              <div class="filtros">
+                {% for novo in encomenda.proximos_status %}
+                  <form method="post" action="{% url 'painel_status' encomenda.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="{{ novo.value }}">
+                    <button type="submit" class="btn btn--secundario">Marcar como {{ novo.label|lower }}</button>
+                  </form>
+                {% empty %}
+                  <span class="suave">Fim do caminho</span>
+                {% endfor %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="suave">Nenhuma encomenda para esse dia.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

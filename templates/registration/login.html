@@ -1,4 +1,4 @@
-{# Ajuda: ninguém #}
+{# Ajuda: guia do professor E21 #}
 {% extends "base.html" %}
 
 {% block titulo %}Entrar · Doce Lia{% endblock %}
@@ -7,8 +7,8 @@
 <section class="secao">
   <div class="container">
     <div class="cartao form" style="margin: 0 auto;">
-      <h1>Área da Dona Lia</h1>
-      <p class="suave">Entre com o usuário criado pelo <code>createsuperuser</code>.</p>
+      <h1>Entrar</h1>
+      <p class="suave">Cliente e equipe da Doce Lia entram por aqui. A equipe vai direto para o painel.</p>
       <form method="post" action="{% url 'login' %}">
         {% csrf_token %}
         <div class="campo">
@@ -22,6 +22,7 @@
         <input type="hidden" name="next" value="{{ next }}">
         <button type="submit" class="btn">Entrar</button>
       </form>
+      <p class="suave">Ainda não tem conta? <a href="{% url 'cadastro' %}">Crie a sua</a>: a encomenda já vem com seu nome e telefone.</p>
     </div>
   </div>
 </section>

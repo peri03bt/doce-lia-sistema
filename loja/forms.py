@@ -1,4 +1,4 @@
-# Ajuda: guia do professor E20
+# Ajuda: guia do professor E21
 """Formulários da encomenda: um ModelForm (grava a Encomenda), um Form (dados do item) e a quantidade do carrinho."""
 from decimal import Decimal
 
@@ -86,3 +86,10 @@ class AdicionarAoCarrinhoForm(forms.Form):
 
     quantidade = forms.IntegerField(min_value=1, initial=1, widget=forms.NumberInput(
         attrs={"placeholder": "Ex.: 2", "min": "1", "max": "50", "inputmode": "numeric"}))
+
+
+class DiaDoPainelForm(forms.Form):
+    """O dia que o painel mostra (?data=2030-03-10). Vazio ou inválido: o painel abre no dia de hoje."""
+
+    data = forms.DateField(label="Data de entrega", widget=forms.DateInput(
+        attrs={"type": "date", "placeholder": "dd/mm/aaaa"}, format="%Y-%m-%d"))

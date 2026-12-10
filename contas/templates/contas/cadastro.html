@@ -1,0 +1,19 @@
+{# Ajuda: guia do professor E21 #}
+{% extends "base.html" %}
+
+{% block titulo %}Criar conta · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="secao">
+  <div class="container">
+    <form method="post" class="form cartao" style="margin: 0 auto;">
+      <h1>Criar conta</h1>
+      <p class="suave">Com a conta, a encomenda já vem com seu nome, telefone e endereço. Para comprar, a conta não é obrigatória.</p>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn">Criar conta</button>
+      <p class="suave">Já tem conta? <a href="{% url 'login' %}">Entre</a>.</p>
+    </form>
+  </div>
+</section>
+{% endblock %}

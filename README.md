@@ -1,9 +1,10 @@
 # Doce Lia · sistema (UC3 · Programador Web · Senac)
 
 Projeto Django da Doce Lia, loja fictícia de doces artesanais. O projeto vem com:
-- **Dois apps:** `cardapio` (o `Produto` e a página do cardápio) e `loja` (encomenda, pedidos e as demais páginas).
+- **Três apps:** `cardapio` (o `Produto` e a página do cardápio), `loja` (encomenda, carrinho, painel e as demais páginas) e `contas` (o `Usuario`, cadastro, login e logout).
 - **Encomenda gravada no banco:** formulário com as regras de data, limite de bolos de festa e taxa de entrega, e a página de confirmação.
-- **Área da Dona Lia** com login: a página Pedidos lista as encomendas do banco.
+- **Área da Dona Lia** só para a equipe: o painel lista as encomendas do dia, muda o status e soma o total do dia.
+- **Conta do cliente:** cadastro e login; quem entra já encontra a encomenda preenchida com seus dados.
 - **Admin** para cadastrar produtos (com foto) e acompanhar as encomendas.
 - **Design System** com toast nas mensagens e máscara nos campos de formulário.
 - **Testes** (`python manage.py test`) e as regras do projeto no `CLAUDE.md` e em `docs/`.
@@ -62,7 +63,26 @@ O banco vem **sem nenhum usuário**. Com o servidor parado:
 python manage.py createsuperuser
 ```
 
-Usuário inventado, e-mail só Enter, senha inventada e guardada fora do código. Com ele você entra em **Entrar** (a área Pedidos) e no `/admin/`.
+Usuário inventado, e-mail só Enter, senha inventada e guardada fora do código. Com ele você entra em **Entrar** (vai direto para o **Painel**) e no `/admin/`. Conta de cliente se cria pelo site, em **Criar conta**: ela não abre o painel.
+
+### Já tinha o banco do Encontro 20? Troque o usuário sem perder as encomendas
+
+No Encontro 21 o usuário do sistema passou a ser o `contas.Usuario` (`AUTH_USER_MODEL`, ver `docs/adr/0007-usuario-customizado-no-app-contas.md`). O Django não troca o usuário num banco que já foi migrado, então o banco é refeito uma vez. Com o servidor parado e **antes** de atualizar o código para o E21:
+
+```
+python manage.py dumpdata cardapio loja --indent 2 -o antes_e21.json
+```
+
+Depois de atualizar o código:
+
+```
+mv db.sqlite3 db.sqlite3.antes-e21        (Windows: ren db.sqlite3 db.sqlite3.antes-e21)
+python manage.py migrate
+python manage.py loaddata antes_e21.json
+python manage.py createsuperuser
+```
+
+As encomendas e os produtos voltam; o superusuário é criado de novo. O `db.sqlite3.antes-e21` fica guardado até você conferir que está tudo lá.
 
 ---
 
@@ -73,14 +93,17 @@ Usuário inventado, e-mail só Enter, senha inventada e guardada fora do código
 | `/` | Início | loja | Destaque, 3 produtos do cardápio e como encomendar |
 | `/cardapio/` | Cardápio | cardapio | Um cartão por produto (`{% for %}`) e filtro por categoria (`?categoria=pote`, `?categoria=todos`); com o aceite dos cookies, abre na última categoria vista |
 | `/encomenda/` | Encomenda | loja | Formulário (`EncomendaForm` e `ItemForm`) que confere as regras e grava a encomenda no banco |
-| `/encomenda/<id>/ok/` | Confirmação | loja | Número, itens, taxa e total da encomenda gravada |
+| `/encomenda/<id>/ok/` | Confirmação | loja | Número, itens, taxa e total da encomenda gravada. Só abre para a equipe, o dono da conta ou quem fez a encomenda neste navegador; para o resto, 404 (`loja/acesso.py`) |
 | `/carrinho/` | Carrinho | loja | Itens guardados na sessão (`loja/carrinho.py`), soma e o formulário que finaliza: confere a data de cada item e grava a encomenda numa transação. Nas outras páginas, o botão flutuante do canto superior abre o carrinho num modal, com Finalizar compra apontando para cá |
 | `/carrinho/adicionar/<id>/` | (sem página) | loja | Só POST: botão Adicionar ao carrinho do cardápio; bolo de festa vai para `/encomenda/` |
 | `/carrinho/esvaziar/` | (sem página) | loja | Só POST: esvazia o carrinho da sessão |
 | `/sobre/` | Sobre | loja | A história da Doce Lia (fictícia) |
 | `/cookies/` | (sem página) | loja | Só POST: recebe Aceitar ou Recusar do aviso de cookies (`ResponderCookiesView`), grava `aviso_cookies` e volta para a página de origem; Recusar apaga as preferências (`loja/cookies.py`) |
-| `/contas/login/` | Entrar | Django (auth) | Login com o superusuário |
-| `/pedidos/` | Pedidos | loja | Área da Dona Lia: lista as encomendas do banco, a mais nova primeiro; só abre com login (`LoginRequiredMixin`) |
+| `/contas/cadastro/` | Criar conta | contas | Cadastro do cliente (`CadastroForm`): usuário, nome, e-mail, telefone, endereço, zona e senha duas vezes; já entra na conta |
+| `/contas/login/` | Entrar | contas | Login do cliente e da equipe (`EntrarView`); sem `?next=`, a equipe vai para o painel e o cliente para o início |
+| `/contas/logout/` | (sem página) | contas | Só POST: sai da conta (o carrinho sai junto) |
+| `/painel/` | Painel | loja | Área da Dona Lia, só equipe (`is_staff`): encomendas do dia (`?data=2030-03-10`, ou hoje), total do dia sem as canceladas e botões de status pela RN09 |
+| `/painel/<id>/status/` | (sem página) | loja | Só POST: muda o status para o próximo ou cancelada (`PainelStatusView`) |
 | `/design-system/` | Design System | loja | Cores, fontes, botões, cartões, formulário e tabela |
 | `/admin/` | Admin | Django | Cadastro de produtos (com foto) e das encomendas |
 | qualquer outro | 404 | — | Página de erro da Doce Lia (aparece só com `DEBUG = False`) |
@@ -100,7 +123,7 @@ Para pôr a cara da sua agência, **não mexa no tokens.css nem no ds.css**: mud
 
 ```
 navegador → config/urls.py ─┬─ admin/        → admin do Django
-                            ├─ contas/       → login e logout do Django
+                            ├─ contas/       → contas/urls.py   → contas/views.py   → cadastro, login e logout
                             ├─ cardapio/     → cardapio/urls.py → cardapio/views.py → cardapio/cardapio.html
                             └─ (o resto)     → loja/urls.py     → loja/views.py     → loja/*.html
 todas as páginas: {% extends "base.html" %} → partials/_navbar.html + _footer.html + _carrinho_flutuante.html
@@ -114,8 +137,12 @@ doce-lia-sistema/
 ├── README.md · COMANDOS-DJANGO.md · CLAUDE.md (regras do projeto)
 ├── docs/                  ← regras-de-negocio.md e adr/ (decisões)
 ├── config/
-│   ├── settings.py        ← apps loja e cardapio, templates, static, media, login, mensagens
+│   ├── settings.py        ← apps contas, loja e cardapio, AUTH_USER_MODEL, templates, static, media, login, mensagens
 │   └── urls.py            ← admin/, contas/, cardapio/ e o include da loja
+├── contas/
+│   ├── models.py          ← Usuario (AbstractUser + telefone, endereço, zona)
+│   ├── forms.py · views.py · urls.py · mixins.py (SoEquipeMixin) · admin.py · tests.py
+│   └── templates/contas/cadastro.html
 ├── cardapio/
 │   ├── models.py          ← Produto
 │   ├── choices.py         ← Categoria
@@ -126,10 +153,11 @@ doce-lia-sistema/
 │   ├── models.py          ← Encomenda e ItemEncomenda
 │   ├── choices.py         ← forma, zona, taxa, status e tamanho do bolo
 │   ├── regras.py · conferir.py  ← as regras de negócio
+│   ├── acesso.py          ← quem pode ver uma encomenda
 │   ├── forms.py · formatos.py   ← formulários e a conferência do telefone
 │   ├── carrinho.py · context_processors.py  ← carrinho na sessão e o carrinho em toda página
 │   ├── admin.py · views.py · urls.py · tests.py
-│   └── templates/loja/    ← inicio, encomenda, encomenda_ok, sobre, pedidos, design_system
+│   └── templates/loja/    ← inicio, encomenda, encomenda_ok, carrinho, sobre, painel, design_system
 ├── templates/
 │   ├── base.html · 404.html
 │   ├── partials/_navbar.html · _footer.html · _carrinho_flutuante.html

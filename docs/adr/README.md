@@ -8,3 +8,5 @@
 | [0004](0004-mascara-e-placeholder-nos-formularios.md) | Todo formulário tem placeholder, "Escolha..." nos selects e máscara nos campos com formato | 2026-12-04 |
 | [0005](0005-imagem-antiga-apagada-ao-trocar.md) | A imagem antiga do produto sai do disco quando a foto é trocada, limpa ou o produto é apagado | 2026-12-04 |
 | [0006](0006-modal-com-popover-sem-javascript.md) | O carrinho abre num modal feito com o atributo `popover` do HTML, sem JavaScript | 2026-12-09 |
+| [0007](0007-usuario-customizado-no-app-contas.md) | O usuário do sistema é o `contas.Usuario` (AbstractUser com telefone, endereço e zona) e a área da Dona Lia exige `is_staff` | 2026-12-10 |
+| [0008](0008-confirmacao-da-encomenda-so-para-quem-pode.md) | A confirmação da encomenda só abre para a equipe, o dono da conta ou quem a fez neste navegador (404 para o resto) | 2026-12-10 |

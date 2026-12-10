@@ -1,4 +1,4 @@
-# Ajuda: guia do professor E20
+# Ajuda: guia do professor E21
 from django.urls import path
 
 from . import views
@@ -11,7 +11,8 @@ urlpatterns = [
     path("carrinho/adicionar/<int:id>/", views.CarrinhoAdicionarView.as_view(), name="carrinho_adicionar"),
     path("carrinho/esvaziar/", views.CarrinhoEsvaziarView.as_view(), name="carrinho_esvaziar"),
     path("sobre/", views.SobreView.as_view(), name="sobre"),
-    path("pedidos/", views.PedidosView.as_view(), name="pedidos"),
+    path("painel/", views.PainelView.as_view(), name="painel"),
+    path("painel/<int:id>/status/", views.PainelStatusView.as_view(), name="painel_status"),
     path("cookies/", views.ResponderCookiesView.as_view(), name="responder_cookies"),
     path("design-system/", views.DesignSystemView.as_view(), name="design_system"),
 ]

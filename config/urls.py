@@ -1,18 +1,15 @@
 """Rotas do projeto (a recepção do prédio).
 
-admin/ e contas/ (login e logout) ficam aqui; o resto vai para os apps, pelo include.
+admin/ e contas/ (cadastro, login e logout, no app contas) ficam aqui; o resto vai para os apps, pelo include.
 """
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
-from loja.views import EntrarView, SairView
-
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("contas/login/", EntrarView.as_view(), name="login"),  # antes do include: o login e o logout com mensagem
-    path("contas/logout/", SairView.as_view(), name="logout"),
+    path("contas/", include("contas.urls")),  # antes do auth.urls: cadastro, login e logout com mensagem
     path("contas/", include("django.contrib.auth.urls")),
     path("cardapio/", include("cardapio.urls")),
     path("", include("loja.urls")),

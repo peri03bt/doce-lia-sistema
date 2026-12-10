@@ -1,5 +1,6 @@
-# Ajuda: guia do professor E18
+# Ajuda: guia do professor E21
 """Models da loja: a encomenda e os itens dela. O Produto mora no app cardapio."""
+from django.conf import settings
 from django.db import models
 from django.db.models import Sum
 
@@ -7,7 +8,7 @@ from cardapio.choices import Categoria
 from cardapio.models import Produto
 
 from .choices import Forma, StatusEncomenda, Zona
-from .regras import preco_item, taxa_entrega, total_encomenda
+from .regras import preco_item, status_permitidos, taxa_entrega, total_encomenda
 
 
 class Encomenda(models.Model):
@@ -21,6 +22,10 @@ class Encomenda(models.Model):
     status = models.CharField(max_length=12, choices=StatusEncomenda.choices,
                               default=StatusEncomenda.RECEBIDA)
     criada_em = models.DateTimeField(auto_now_add=True)
+    # Quem fez a encomenda logado fica ligado a ela; visitante sem conta deixa vazio (E21).
+    # SET_NULL: apagar a conta não apaga a encomenda da Dona Lia.
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name="encomendas")
 
     def taxa(self):
         return taxa_entrega(self.forma, self.zona)
@@ -30,6 +35,10 @@ class Encomenda(models.Model):
 
     def cancelada(self):
         return self.status == StatusEncomenda.CANCELADA
+
+    def proximos_status(self):
+        """RN09: os status que o painel oferece como botão. O template chama sem parênteses."""
+        return status_permitidos(self.status)
 
     def __str__(self):
         return f"Encomenda {self.id} - {self.nome}"
