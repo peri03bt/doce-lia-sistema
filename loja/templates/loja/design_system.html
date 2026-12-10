@@ -50,6 +50,32 @@
       <button class="btn btn--secundario" type="button" onclick="toast.info('Entregamos de terça a sábado.', {fixo: true})">toast.info (fixo)</button>
     </p>
 
+    <h2>Botão flutuante e modal</h2>
+    <p class="suave"><code>.btn-flutuante</code> fica fixo no canto de baixo (aqui, parado na página com <code>.btn-flutuante--na-pagina</code>), com <code>.contador</code>.
+      <code>.modal</code> abre pelo atributo <code>popover</code> do HTML: o botão aponta com <code>popovertarget="id-do-modal"</code>, e Esc ou clique fora fecham, sem JavaScript.</p>
+    <p>
+      <button type="button" class="btn-flutuante btn-flutuante--na-pagina" popovertarget="modal-exemplo" aria-label="Abrir o modal de exemplo">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/>
+        </svg>
+        <span class="contador" aria-hidden="true">3</span>
+      </button>
+    </p>
+    <div id="modal-exemplo" class="modal" popover role="dialog" aria-labelledby="modal-exemplo-titulo">
+      <div class="modal__topo">
+        <h2 id="modal-exemplo-titulo">.modal</h2>
+        <button type="button" class="modal__fechar" popovertarget="modal-exemplo" popovertargetaction="hide" aria-label="Fechar">&times;</button>
+      </div>
+      <ul class="modal__lista">
+        <li><span><strong>.modal__lista</strong><br><small class="suave">3 × R$ 9,00</small></span><span>R$ 27,00</span></li>
+      </ul>
+      <p class="modal__soma"><span>.modal__soma</span><span class="preco">R$ 27,00</span></p>
+      <div class="modal__acoes">
+        <button type="button" class="btn btn--secundario" popovertarget="modal-exemplo" popovertargetaction="hide">Fechar</button>
+        <span class="btn">.modal__acoes</span>
+      </div>
+    </div>
+
     <h2>Cartão</h2>
     <div class="grade">
       <article class="cartao"><span class="selo selo--neutro">Categoria</span><h3>.cartao</h3><p class="suave">Descrição do produto.</p><p class="preco">R$ 9,00 <small>/ unidade</small></p></article>

@@ -98,6 +98,38 @@ img { max-width: 100%; display: block; }
 .hero .container { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--esp-8); align-items: center; padding-top: var(--esp-12); padding-bottom: var(--esp-12); }
 .hero img { max-height: 260px; margin: 0 auto; }
 
+/* botão flutuante: redondo, fixo no canto de cima, à direita. Na altura da barra do topo, ele fica centrado nela;
+   ao rolar a página, continua no canto. Branco, para aparecer sobre o vinho da barra e sobre o creme da página */
+.btn-flutuante { position: fixed; top: var(--esp-1); right: var(--esp-6); z-index: 800; width: var(--tamanho-flutuante); height: var(--tamanho-flutuante);
+  display: grid; place-items: center; border-radius: var(--raio-pilula); border: 2px solid var(--cor-principal); background: var(--cor-superficie);
+  color: var(--cor-principal); box-shadow: var(--sombra-flutuante); cursor: pointer; transition: transform .15s, background .15s; }
+.btn-flutuante:hover { background: var(--cor-fundo); transform: translateY(2px); }
+.btn-flutuante:focus-visible { outline: 3px solid var(--cor-destaque); outline-offset: 3px; }
+.btn-flutuante--na-pagina { position: relative; top: auto; right: auto; z-index: auto; } /* só na vitrine do design system */
+/* tela estreita: o menu chega até a borda direita; a barra do topo reserva o lugar do botão para ele não cobrir o "Sair" */
+@media (max-width: 1200px) { .topo .container { padding-right: calc(var(--tamanho-flutuante) + var(--esp-8)); } }
+.contador { position: absolute; top: calc(-1 * var(--esp-1)); right: calc(-1 * var(--esp-1)); min-width: var(--esp-6); height: var(--esp-6);
+  padding: 0 var(--esp-1); display: grid; place-items: center; border-radius: var(--raio-pilula); background: var(--cor-destaque);
+  color: var(--cor-texto); font-size: var(--texto-p); font-weight: 800; border: 2px solid var(--cor-superficie); }
+
+/* modal: usa o atributo popover do HTML (abre com popovertarget, fecha com Esc ou clique fora), sem JavaScript */
+.modal { width: min(var(--largura-modal), calc(100vw - 2 * var(--esp-4))); max-height: calc(100vh - 2 * var(--esp-8)); overflow-y: auto;
+  margin: auto; padding: var(--esp-6); border: 0; border-radius: var(--raio); background: var(--cor-superficie); color: var(--cor-texto);
+  box-shadow: var(--sombra-flutuante); }
+.modal::backdrop { background: var(--cor-veu); }
+.modal__topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); margin-bottom: var(--esp-4); }
+.modal__topo h2 { margin: 0; }
+.modal__fechar { width: var(--esp-8); height: var(--esp-8); border: 0; border-radius: var(--raio-pilula); background: var(--cor-fundo);
+  color: var(--cor-texto); font-size: var(--texto-g); line-height: 1; cursor: pointer; }
+.modal__fechar:hover { background: var(--cor-borda); }
+.modal__lista { list-style: none; margin: 0 0 var(--esp-4); padding: 0; }
+.modal__lista li { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--esp-4); padding: var(--esp-3) 0;
+  border-bottom: 1px solid var(--cor-borda); }
+.modal__lista li > span:last-child { font-weight: 700; white-space: nowrap; }
+.modal__soma { display: flex; justify-content: space-between; align-items: baseline; gap: var(--esp-4); font-weight: 700; margin-bottom: var(--esp-1); }
+.modal__acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--esp-2); margin-top: var(--esp-4); }
+.modal__acoes .btn { padding-left: var(--esp-4); padding-right: var(--esp-4); text-align: center; }
+
 /* página do design system */
 .amostra { display: flex; gap: var(--esp-4); flex-wrap: wrap; }
 .cor { width: 140px; border-radius: var(--raio); overflow: hidden; border: 1px solid var(--cor-borda); background: var(--cor-superficie); font-size: var(--texto-p); }

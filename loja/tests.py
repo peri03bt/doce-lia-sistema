@@ -338,3 +338,41 @@ class CarrinhoTest(TestCase):
         self.assertEqual(self.client.get(reverse("carrinho_esvaziar")).status_code, 405)
         self.client.post(reverse("carrinho_esvaziar"))
         self.assertEqual(self.sessao(), [])
+
+
+class CarrinhoFlutuanteTest(TestCase):
+    """Botão flutuante e modal do carrinho em toda página (loja/context_processors.py e partials/_carrinho_flutuante.html)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.pote = Produto.objects.create(nome="Bolo de pote", categoria=Categoria.POTE, preco=Decimal("9.00"))
+        cls.limao = Produto.objects.create(nome="Bolo de pote de limão", categoria=Categoria.POTE, preco=Decimal("2.50"))
+
+    def adicionar(self, produto, quantidade):
+        self.client.post(reverse("carrinho_adicionar", args=[produto.id]), {"quantidade": quantidade})
+
+    def test_modal_mostra_itens_soma_e_contador(self):
+        self.adicionar(self.pote, 2)
+        self.adicionar(self.limao, 4)
+        pagina = self.client.get(reverse("cardapio"))
+        self.assertEqual(pagina.context["carrinho_quantidade"], 6)  # unidades, não linhas
+        self.assertEqual(pagina.context["carrinho_soma"], Decimal("28.00"))  # R$ 18,00 + R$ 10,00
+        self.assertContains(pagina, 'popovertarget="carrinho-modal"')
+        self.assertContains(pagina, '<span class="contador" aria-hidden="true">6</span>', html=True)
+        self.assertContains(pagina, "R$ 28,00")
+
+    def test_finalizar_compra_leva_para_a_pagina_do_carrinho(self):
+        self.adicionar(self.pote, 1)
+        pagina = self.client.get(reverse("inicio"))
+        self.assertContains(pagina, f'<a class="btn" href="{reverse("carrinho")}">Finalizar compra</a>', html=True)
+
+    def test_carrinho_vazio_sem_contador_e_com_link_para_o_cardapio(self):
+        pagina = self.client.get(reverse("inicio"))
+        self.assertEqual(pagina.context["carrinho_quantidade"], 0)
+        self.assertNotContains(pagina, 'class="contador"')
+        self.assertNotContains(pagina, "Finalizar compra")
+        self.assertContains(pagina, "O carrinho está vazio.")
+
+    def test_pagina_do_carrinho_nao_repete_o_botao(self):
+        self.adicionar(self.pote, 1)
+        self.assertNotContains(self.client.get(reverse("carrinho")), 'popovertarget="carrinho-modal"')

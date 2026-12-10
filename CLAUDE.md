@@ -33,9 +33,9 @@ Lista comentada de todos os comandos: `COMANDOS-DJANGO.md`.
 | `README.md` | subir o projeto do zero | instalação, páginas, pastas, caminho de cada pedido |
 | `COMANDOS-DJANGO.md` | não lembrar o que um comando faz | terminal, venv, pip, manage.py |
 | `docs/regras-de-negocio.md` | antes de mexer em encomenda, data, taxa, tamanho ou status | RN01 a RN10 e onde cada uma vive no código |
-| `docs/adr/README.md` | antes de reverter uma decisão que parece estranha | opções em `choices.py`, mensagens por toast, views em classe, máscara e placeholder, imagem antiga apagada |
+| `docs/adr/README.md` | antes de reverter uma decisão que parece estranha | opções em `choices.py`, mensagens por toast, views em classe, máscara e placeholder, imagem antiga apagada, modal com popover sem JavaScript |
 | `.claude/skills/limpar-codigo-morto/` (`/limpar-codigo-morto`) | antes de apagar código, template, CSS ou pacote que parece sem uso | levantamento por script, auditoria pelo agent `auditor-de-codigo-morto`, limpeza por lote aprovado |
-| `/design-system/` (no navegador) | antes de criar ou mudar template ou CSS | cores, fontes, botões, cartões, alertas, toast, formulário, tabela |
+| `/design-system/` (no navegador) | antes de criar ou mudar template ou CSS | cores, fontes, botões, cartões, alertas, toast, botão flutuante e modal, formulário, tabela |
 
 ## Arquitetura
 
@@ -49,11 +49,12 @@ loja/         encomenda e páginas da loja
   forms.py      EncomendaForm (ModelForm) e ItemForm (Form), com placeholder e máscara nos widgets
   formatos.py   conferência no servidor dos campos com máscara (formatar_telefone)
   carrinho.py   Carrinho na sessão (só id e quantidade; bolo de festa não entra) e finalizar com transaction.atomic
+  context_processors.py  carrinho (itens, soma, quantidade) em toda página, para o botão flutuante
   cookies.py    aviso e preferências em cookie (zona, forma, produto, tamanho, categoria): só com o aceite, valor sempre conferido, nada de dado pessoal
   views.py      todas as views da loja, inclusive EntrarView e SairView
 cardapio/     Produto (models.py), Categoria (choices.py), página e JSON (views.py)
   signals.py    apaga do disco a imagem trocada ou do produto apagado; limpar_imagens_orfas (management/commands) para as antigas
-templates/    base.html, partials/, registration/login.html, admin/base_site.html, 404.html
+templates/    base.html, partials/ (_navbar, _footer, _carrinho_flutuante: botão no canto superior e modal), registration/login.html, admin/base_site.html, 404.html
 static/css/   tokens.css (decisões de design) → ds.css (componentes) e toast.css → estilo.css (personalização, carrega por último); admin.css
 static/js/    toast.js · mascaras.js (telefone, cep, cpf, cnpj), os dois carregados no base.html
 docs/         regras-de-negocio.md, adr/

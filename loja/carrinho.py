@@ -67,3 +67,8 @@ class Carrinho:
 def soma_dos_itens(itens):
     """Soma dos subtotais, sem a taxa: a taxa depende da forma e da zona, escolhidas ao finalizar."""
     return sum((item.subtotal() for item in itens), 0)
+
+
+def quantidade_dos_itens(itens):
+    """Quantas unidades há no carrinho, somando as linhas: é o número do contador do botão flutuante."""
+    return sum(item.quantidade for item in itens)

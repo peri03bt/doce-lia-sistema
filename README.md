@@ -74,7 +74,7 @@ Usuário inventado, e-mail só Enter, senha inventada e guardada fora do código
 | `/cardapio/` | Cardápio | cardapio | Um cartão por produto (`{% for %}`) e filtro por categoria (`?categoria=pote`, `?categoria=todos`); com o aceite dos cookies, abre na última categoria vista |
 | `/encomenda/` | Encomenda | loja | Formulário (`EncomendaForm` e `ItemForm`) que confere as regras e grava a encomenda no banco |
 | `/encomenda/<id>/ok/` | Confirmação | loja | Número, itens, taxa e total da encomenda gravada |
-| `/carrinho/` | Carrinho | loja | Itens guardados na sessão (`loja/carrinho.py`), soma e o formulário que finaliza: confere a data de cada item e grava a encomenda numa transação |
+| `/carrinho/` | Carrinho | loja | Itens guardados na sessão (`loja/carrinho.py`), soma e o formulário que finaliza: confere a data de cada item e grava a encomenda numa transação. Nas outras páginas, o botão flutuante do canto superior abre o carrinho num modal, com Finalizar compra apontando para cá |
 | `/carrinho/adicionar/<id>/` | (sem página) | loja | Só POST: botão Adicionar ao carrinho do cardápio; bolo de festa vai para `/encomenda/` |
 | `/carrinho/esvaziar/` | (sem página) | loja | Só POST: esvazia o carrinho da sessão |
 | `/sobre/` | Sobre | loja | A história da Doce Lia (fictícia) |
@@ -103,7 +103,7 @@ navegador → config/urls.py ─┬─ admin/        → admin do Django
                             ├─ contas/       → login e logout do Django
                             ├─ cardapio/     → cardapio/urls.py → cardapio/views.py → cardapio/cardapio.html
                             └─ (o resto)     → loja/urls.py     → loja/views.py     → loja/*.html
-todas as páginas: {% extends "base.html" %} → partials/_navbar.html + _footer.html
+todas as páginas: {% extends "base.html" %} → partials/_navbar.html + _footer.html + _carrinho_flutuante.html
 ```
 
 ## A pasta
@@ -127,11 +127,12 @@ doce-lia-sistema/
 │   ├── choices.py         ← forma, zona, taxa, status e tamanho do bolo
 │   ├── regras.py · conferir.py  ← as regras de negócio
 │   ├── forms.py · formatos.py   ← formulários e a conferência do telefone
+│   ├── carrinho.py · context_processors.py  ← carrinho na sessão e o carrinho em toda página
 │   ├── admin.py · views.py · urls.py · tests.py
 │   └── templates/loja/    ← inicio, encomenda, encomenda_ok, sobre, pedidos, design_system
 ├── templates/
 │   ├── base.html · 404.html
-│   ├── partials/_navbar.html · _footer.html
+│   ├── partials/_navbar.html · _footer.html · _carrinho_flutuante.html
 │   ├── registration/login.html
 │   └── admin/base_site.html
 └── static/

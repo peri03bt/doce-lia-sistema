@@ -39,4 +39,7 @@
   --sombra: 0 2px 10px rgba(59, 47, 47, 0.08);
   --sombra-flutuante: 0 18px 40px -14px rgba(59, 47, 47, 0.32), 0 3px 10px rgba(59, 47, 47, 0.07); /* o que flutua sobre a página: toast */
   --largura-max: 1040px;
+  --cor-veu: rgba(59, 47, 47, 0.45);   /* fundo escurecido atrás do modal */
+  --tamanho-flutuante: 60px;         /* botão redondo que flutua no canto (carrinho) */
+  --largura-modal: 440px;
 }

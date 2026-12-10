@@ -7,3 +7,4 @@
 | [0003](0003-views-baseadas-em-classe.md) | Toda view é baseada em classe (CBV) | 2026-12-04 |
 | [0004](0004-mascara-e-placeholder-nos-formularios.md) | Todo formulário tem placeholder, "Escolha..." nos selects e máscara nos campos com formato | 2026-12-04 |
 | [0005](0005-imagem-antiga-apagada-ao-trocar.md) | A imagem antiga do produto sai do disco quando a foto é trocada, limpa ou o produto é apagado | 2026-12-04 |
+| [0006](0006-modal-com-popover-sem-javascript.md) | O carrinho abre num modal feito com o atributo `popover` do HTML, sem JavaScript | 2026-12-09 |
