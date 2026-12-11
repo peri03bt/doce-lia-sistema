@@ -45,6 +45,15 @@ pip install -r requirements.txt
 
 Troque o `3.14` pela versão que apareceu no `py -0p`. No VS Code: `Ctrl+Shift+P` › **Python: Select Interpreter** › o que termina em `.venv\Scripts\python.exe`.
 
+Crie o seu `.env` a partir do modelo e gere uma chave nova:
+
+```
+copy .env.example .env
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Cole a chave que apareceu no lugar de `troque-pela-chave-gerada`, dentro do `.env`. Sem ele, o Django para com `Falta DJANGO_SECRET_KEY`. O `.env` guarda segredo: nunca vai para o git nem para o zip.
+
 ## 4. Confira se tudo funciona
 
 ```
@@ -169,7 +178,7 @@ doce-lia-sistema/
     └── img/logo.svg · pote.svg · festa.svg · sao_joao.svg
 ```
 
-Não vêm no repositório: a pasta `.venv` (cada um cria a sua no passo 3), o `db.sqlite3` (o `migrate` cria) e a pasta `media/` (as fotos que você cadastrar no admin).
+Não vêm no repositório: a pasta `.venv` e o `.env` (cada um cria os seus no passo 3), o `db.sqlite3` (o `migrate` cria) e a pasta `media/` (as fotos que você cadastrar no admin).
 
 ## Onde mora cada coisa
 

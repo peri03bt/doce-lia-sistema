@@ -109,7 +109,7 @@ View, regra ou formulário novo vem com teste em `<app>/tests.py` (`django.test.
 Teste, exemplo, fixture e banco de desenvolvimento usam dados inventados: "Cliente Teste", telefone de zeros, "Rua Exemplo, 100". Nunca nome, telefone, endereço ou foto de pessoa real. `db.sqlite3`, `media/` e `.venv/` não vão para o git nem para zip de entrega.
 
 ### Segredo fora do código
-Senha, token e chave nunca no código, no git ou em mensagem. A `SECRET_KEY` e o `DEBUG = True` do `settings.py` são de desenvolvimento; publicar exige mover os dois para variável de ambiente.
+Senha, token e chave nunca no código, no git ou em mensagem. `SECRET_KEY`, `DEBUG` e `ALLOWED_HOSTS` vêm do `.env` (lido pelo `python-dotenv` no `settings.py`); o modelo versionado é o `.env.example`, só com valor de exemplo. Variável nova: entra no `.env.example` no mesmo commit.
 
 ### Dependência com versão fixa
 Pacote novo só se a biblioteca padrão e o Django não resolvem. Antes: pesquise a versão estável atual, fixe com `==` no `requirements.txt` e confira vulnerabilidade (`pip-audit`).

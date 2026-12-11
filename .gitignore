@@ -8,3 +8,5 @@ db.sqlite3*
 db_backup.sqlite3
 # Imagens enviadas pelo admin (uploads)
 media/
+# Segredos por máquina (modelo versionado: .env.example)
+.env
