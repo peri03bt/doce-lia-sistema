@@ -32,6 +32,7 @@ Lista comentada de todos os comandos: `COMANDOS-DJANGO.md`.
 |---|---|---|
 | `README.md` | subir o projeto do zero | instalação, páginas, pastas, caminho de cada pedido |
 | `COMANDOS-DJANGO.md` | não lembrar o que um comando faz | terminal, venv, pip, manage.py |
+| `BUGS_E_MELHORIAS.md` | antes de corrigir um bug ou escolher a próxima melhoria | bugs conhecidos por gravidade e sugestões de backend e frontend, com arquivo e símbolo |
 | `docs/regras-de-negocio.md` | antes de mexer em encomenda, data, taxa, tamanho ou status | RN01 a RN10, RF10, acesso e conta do cliente, e onde cada regra vive no código |
 | `docs/adr/README.md` | antes de reverter uma decisão que parece estranha | opções em `choices.py`, mensagens por toast, views em classe, máscara e placeholder, imagem antiga apagada, modal com popover sem JavaScript, usuário customizado (`contas.Usuario`), painel só para equipe e confirmação da encomenda protegida |
 | `.claude/skills/limpar-codigo-morto/` (`/limpar-codigo-morto`) | antes de apagar código, template, CSS ou pacote que parece sem uso | levantamento por script, auditoria pelo agent `auditor-de-codigo-morto`, limpeza por lote aprovado |
