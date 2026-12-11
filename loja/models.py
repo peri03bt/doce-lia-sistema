@@ -41,7 +41,7 @@ class Encomenda(models.Model):
         return status_permitidos(self.status)
 
     def __str__(self):
-        return f"Encomenda {self.id} - {self.nome}"
+        return f"Encomenda {self.id} - {self.nome}" 
 
 
 class ItemEncomenda(models.Model):

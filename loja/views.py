@@ -139,6 +139,7 @@ class CarrinhoEsvaziarView(View):
 
 
 class EncomendaOkView(DetailView):
+    'Nota Fiscal da encomenda'
     model = Encomenda
     pk_url_kwarg = "id"
     context_object_name = "encomenda"
