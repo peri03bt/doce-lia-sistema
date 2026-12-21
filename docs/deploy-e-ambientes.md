@@ -1,8 +1,10 @@
-Estado: vigente · Atualizado: 2026-12-14 · Verificado contra: ef29362 (com as mudanças de produção ainda fora do commit)
+Estado: vigente · Atualizado: 2026-12-21 · Verificado contra: ef29362 (com as mudanças de produção ainda fora do commit)
 
 # Deploy e ambientes — Doce Lia
 
 O mesmo código roda em dois lugares. O que muda entre eles vem só das **variáveis de ambiente** (`.env` no computador; "Variáveis de ambiente" do App Service no Azure). Decisão e alternativas: `docs/adr/0009-deploy-no-azure-com-postgresql.md`.
+
+**Hoje (2026-12-21) a produção roda no Azure Container Apps**, porque a assinatura não tem cota do App Service B1: ver a seção "Produção atual: Azure Container Apps" e o `docs/adr/0010-producao-no-azure-container-apps.md`.
 
 ## Os dois ambientes
 
@@ -56,6 +58,20 @@ pip-audit -r requirements.txt
 ```
 
 Testado em 2026-12-14: 94 testes OK no SQLite e no PostgreSQL 17 (Docker), com Django 5.2.20, `collectstatic` com 138 arquivos e `check --deploy` com 1 aviso (W021).
+
+## Produção atual: Azure Container Apps
+
+| Peça | Onde | O que faz |
+|---|---|---|
+| `Dockerfile` | raiz | Python 3.14; instala o `requirements.txt`, roda o `collectstatic`; ao subir, `migrate` e `gunicorn` na porta 8000 |
+| `.dockerignore` | raiz | deixa fora da imagem `.env`, `db.sqlite3`, `media/`, `.venv/` e `.git/` |
+| `.github/workflows/deploy.yml` | GitHub Actions | a cada push na `main`: imagem nova em `ghcr.io/peri03bt/doce-lia-sistema` e troca da imagem do app `doce-lia` |
+| app `doce-lia` | grupo `rg-doce-lia`, Brazil South | variáveis `DJANGO_*` como na tabela acima; `DJANGO_SECRET_KEY` e `DJANGO_DB_PASSWORD` como *secrets* do app |
+
+Diferenças para o App Service:
+- Não existe `WEBSITE_HOSTNAME`: `DJANGO_ALLOWED_HOSTS` e `DJANGO_CSRF_TRUSTED_ORIGINS` levam o endereço do app (`doce-lia.<...>.brazilsouth.azurecontainerapps.io`).
+- `DJANGO_MEDIA_ROOT=/app/media`: as fotos enviadas somem a cada deploy, até montar um Azure Files nessa pasta.
+- O fluxo da equipe é: branch → PR → CI verde → 1 aprovação → merge → `deploy.yml` → site atualizado em poucos minutos.
 
 ## Pontos de atenção
 
