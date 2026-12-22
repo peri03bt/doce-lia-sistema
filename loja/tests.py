@@ -2,6 +2,7 @@
 """Testes da loja: páginas, encomenda (RN01, RN02, RN06), painel (RN09, RF10), login e logout. Só dados fictícios."""
 from datetime import date, timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -32,6 +33,20 @@ class PaginasTest(TestCase):
         for nome in ("inicio", "encomenda", "sobre", "design_system", "login"):
             with self.subTest(pagina=nome):
                 self.assertEqual(self.client.get(reverse(nome)).status_code, 200)
+
+    def test_saude_com_banco_responde_ok(self):
+        resposta = self.client.get(reverse("saude"))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.json(), {"site": "ok", "banco": "ok"})
+
+    def test_saude_sem_banco_responde_503_sem_detalhes(self):
+        with patch("loja.views.connection.cursor", side_effect=Exception("senha=segredo host=banco.local detalhe privado")):
+            resposta = self.client.get(reverse("saude"))
+        self.assertEqual(resposta.status_code, 503)
+        self.assertEqual(resposta.json(), {"site": "ok", "banco": "erro"})
+        conteudo = resposta.content.decode()
+        self.assertNotIn("segredo", conteudo)
+        self.assertNotIn("banco.local", conteudo)
 
     def test_marca_exibe_monograma_tipografico(self):
         resposta = self.client.get(reverse("inicio"))
@@ -114,11 +129,14 @@ class EncomendaTest(TestCase):
         return base
 
     def test_encomenda_valida_grava_redireciona_e_avisa(self):
-        resposta = self.client.post(reverse("encomenda"), self.dados())
+        with self.assertLogs("loja.views", level="INFO") as logs:
+            resposta = self.client.post(reverse("encomenda"), self.dados())
         encomenda = Encomenda.objects.get()
         self.assertRedirects(resposta, reverse("encomenda_ok", args=[encomenda.id]))
         self.assertEqual(encomenda.total(), Decimal("36.00"))
         self.assertIn(("sucesso", f"Encomenda nº {encomenda.id} recebida! Obrigada, Cliente Teste."), mensagens(resposta))
+        self.assertIn(f"encomenda {encomenda.id} criada", logs.output[-1])
+        self.assertNotIn("Cliente Teste", "\n".join(logs.output))
 
     def test_encomenda_invalida_nao_grava_e_avisa(self):
         resposta = self.client.post(reverse("encomenda"), self.dados(nome=""))
