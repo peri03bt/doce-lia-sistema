@@ -19,3 +19,11 @@ def formatar_telefone(valor):
         raise ValidationError("Informe o telefone com DDD, por exemplo (11) 91234-5678.")
     meio = 7 if len(d) == 11 else 6
     return f"({d[:2]}) {d[2:meio]}-{d[meio:]}"
+
+
+def formatar_cep(valor):
+    """Aceita oito dígitos e devolve o CEP no formato 00000-000."""
+    if not re.fullmatch(r"[0-9]{5}-?[0-9]{3}", valor or ""):
+        raise ValidationError("Informe um CEP com oito dígitos, por exemplo 00000-000.")
+    d = digitos(valor)
+    return f"{d[:5]}-{d[5:]}"

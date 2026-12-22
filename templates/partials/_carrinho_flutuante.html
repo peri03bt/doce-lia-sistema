@@ -6,7 +6,9 @@
 <button type="button" class="btn-flutuante" popovertarget="carrinho-modal"
         aria-label="Abrir o carrinho ({{ carrinho_quantidade }} {% if carrinho_quantidade == 1 %}item{% else %}itens{% endif %})">
   <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/>
+    <circle cx="9" cy="20" r="1"/>
+    <circle cx="17" cy="20" r="1"/>
+    <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6"/>
   </svg>
   {% if carrinho_quantidade %}<span class="contador" aria-hidden="true">{{ carrinho_quantidade }}</span>{% endif %}
 </button>

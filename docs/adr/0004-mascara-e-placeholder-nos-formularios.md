@@ -8,7 +8,7 @@ Os campos da encomenda não mostravam exemplo do que digitar, os selects abriam 
 ## 2. Decisão
 - Todo campo de digitação tem placeholder com exemplo fictício; todo select começa com uma opção vazia "Escolha...".
 - Campos com formato (telefone, CEP, CPF, CNPJ) recebem `data-mascara` no widget; `static/js/mascaras.js` (carregado no `templates/base.html`) aplica a máscara em qualquer página.
-- O servidor confere de novo cada campo com máscara (`loja/formatos.py`, chamado no `clean_<campo>` do form) e guarda o valor no formato da máscara.
+- O servidor confere de novo cada campo com máscara (`loja/formatos.py`, chamado no `clean_<campo>` do form) e normaliza o valor antes de salvar ou usar.
 - `loja/tests.py::FormulariosPadraoTest` garante placeholder e "Escolha..." em todos os formulários listados.
 
 ## 3. Alternativas descartadas
@@ -17,4 +17,5 @@ Os campos da encomenda não mostravam exemplo do que digitar, os selects abriam 
 
 ## 4. Consequências
 - Telefone sem DDD é recusado com "Informe o telefone com DDD, por exemplo (11) 91234-5678.", e o banco guarda `(11) 91234-5678`.
+- O CEP da encomenda é validado no servidor, consulta o endpoint local ViaCEP/BrasilAPI e preenche o endereço; não é persistido como campo separado. Na retirada, os campos de CEP, zona e endereço ficam ocultos.
 - O admin ainda não usa as máscaras: cadastro de encomenda é feito pelo site.

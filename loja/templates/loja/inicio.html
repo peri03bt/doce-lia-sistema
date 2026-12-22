@@ -3,18 +3,86 @@
 {% load static %}
 
 {% block conteudo %}
-<section class="hero">
+<section class="hero hero--carrossel">
   <div class="container">
-    <div>
-      <span class="selo">Feito no dia</span>
-      <h1>Doces de família, do forno da Dona Lia para a sua mesa</h1>
-      <p class="suave">Bolos de pote, bolos de festa por quilo e as delícias de São João. Encomende com antecedência e receba em casa.</p>
-      <p>
-        <a class="btn" href="{% url 'cardapio' %}">Ver o cardápio</a>
-        <a class="btn btn--secundario" href="{% url 'encomenda' %}">Fazer uma encomenda</a>
-      </p>
+    <div class="hero__janela" id="destaques-inicio" role="region" aria-roledescription="carrossel"
+         aria-label="Destaques da Doce Lia" tabindex="0">
+      <div class="hero__trilho">
+        <article class="hero__item" id="destaque-inicio-1" role="group" aria-roledescription="destaque"
+                 aria-label="1 de 3: Doces de família">
+          <div class="hero__conteudo">
+            <span class="selo">Feito com carinho</span>
+            <h1 id="destaque-titulo-1">Doces de família, do forno da Dona Lia para a sua mesa</h1>
+            <p>Bolos de pote, bolos de festa por quilo e delícias artesanais para compartilhar.</p>
+            <div class="hero__acoes">
+              <a class="btn" href="{% url 'cardapio' %}">Ver o cardápio</a>
+              <a class="btn btn--secundario" href="{% url 'encomenda' %}">Fazer uma encomenda</a>
+            </div>
+          </div>
+          <figure class="hero__foto">
+            <img src="{% static 'img/fotos-produtos/bolo-de-festa.jpg' %}"
+                 alt="Bolo decorado com chocolate, foto ilustrativa" fetchpriority="high">
+            <figcaption class="hero__legenda selo">Foto ilustrativa</figcaption>
+            <a class="hero__seta hero__seta--anterior" href="#destaque-inicio-3" aria-label="Destaque anterior"
+               aria-controls="destaques-inicio"><span aria-hidden="true">&#x2039;</span></a>
+            <a class="hero__seta hero__seta--proximo" href="#destaque-inicio-2" aria-label="Próximo destaque"
+               aria-controls="destaques-inicio"><span aria-hidden="true">&#x203A;</span></a>
+          </figure>
+        </article>
+
+        <article class="hero__item" id="destaque-inicio-2" role="group" aria-roledescription="destaque"
+                 aria-label="2 de 3: Bolos para celebrar">
+          <div class="hero__conteudo">
+            <span class="selo">Para celebrar</span>
+            <h2 id="destaque-titulo-2">Um bolo especial para celebrar</h2>
+            <p>Bolos de festa feitos por encomenda para deixar sua comemoração ainda mais doce.</p>
+            <div class="hero__acoes">
+              <a class="btn" href="{% url 'encomenda' %}">Encomendar um bolo</a>
+              <a class="btn btn--secundario" href="{% url 'cardapio' %}?categoria=festa">Ver sabores</a>
+            </div>
+          </div>
+          <figure class="hero__foto">
+            <img src="{% static 'img/fotos-produtos/bolo-de-festa-de-morango.jpg' %}"
+                 alt="Bolo decorado com morangos, foto ilustrativa" loading="lazy" decoding="async">
+            <figcaption class="hero__legenda selo">Foto ilustrativa</figcaption>
+            <a class="hero__seta hero__seta--anterior" href="#destaque-inicio-1" aria-label="Destaque anterior"
+               aria-controls="destaques-inicio"><span aria-hidden="true">&#x2039;</span></a>
+            <a class="hero__seta hero__seta--proximo" href="#destaque-inicio-3" aria-label="Próximo destaque"
+               aria-controls="destaques-inicio"><span aria-hidden="true">&#x203A;</span></a>
+          </figure>
+        </article>
+
+        <article class="hero__item" id="destaque-inicio-3" role="group" aria-roledescription="destaque"
+                 aria-label="3 de 3: Bolos de pote">
+          <div class="hero__conteudo">
+            <span class="selo">Um doce para o seu dia</span>
+            <h2 id="destaque-titulo-3">Um carinho em cada colherada</h2>
+            <p>Escolha seu bolo de pote favorito e encontre um novo motivo para adoçar o dia.</p>
+            <div class="hero__acoes">
+              <a class="btn" href="{% url 'cardapio' %}?categoria=pote">Ver bolos de pote</a>
+              <a class="btn btn--secundario" href="{% url 'encomenda' %}">Fazer uma encomenda</a>
+            </div>
+          </div>
+          <figure class="hero__foto">
+            <img src="{% static 'img/fotos-produtos/bolo-de-pote-de-chocolate.jpg' %}"
+                 alt="Sobremesa de chocolate em pote, foto ilustrativa" loading="lazy" decoding="async">
+            <figcaption class="hero__legenda selo">Foto ilustrativa</figcaption>
+            <a class="hero__seta hero__seta--anterior" href="#destaque-inicio-2" aria-label="Destaque anterior"
+               aria-controls="destaques-inicio"><span aria-hidden="true">&#x2039;</span></a>
+            <a class="hero__seta hero__seta--proximo" href="#destaque-inicio-1" aria-label="Próximo destaque"
+               aria-controls="destaques-inicio"><span aria-hidden="true">&#x203A;</span></a>
+          </figure>
+        </article>
+      </div>
     </div>
-    <img src="{% static 'img/festa.svg' %}" alt="Ilustração de um bolo de festa">
+    <div class="hero__controles">
+      <p class="hero__ajuda">Deslize ou escolha um destaque:</p>
+      <nav class="hero__indicadores" aria-label="Navegar pelos destaques">
+        <a class="hero__indicador" href="#destaque-inicio-1" aria-label="Ir para destaque 1">1</a>
+        <a class="hero__indicador" href="#destaque-inicio-2" aria-label="Ir para destaque 2">2</a>
+        <a class="hero__indicador" href="#destaque-inicio-3" aria-label="Ir para destaque 3">3</a>
+      </nav>
+    </div>
   </div>
 </section>
 
@@ -24,9 +92,19 @@
     <div class="grade">
       {% for produto in destaques %}
         <article class="cartao">
-          <div class="cartao__img">
-            {% if produto.imagem %}<img src="{{ produto.imagem.url }}" alt="{{ produto.nome }}">{% else %}<img src="{% static produto.ilustracao %}" alt="">{% endif %}
+          <div class="cartao__img{% if produto.imagem or produto.foto_id %} cartao__img--foto{% endif %}">
+            {% if produto.imagem %}
+              <img src="{{ produto.imagem.url }}" alt="{{ produto.nome }}" loading="lazy" decoding="async">
+            {% elif produto.foto_id %}
+              <img src="{% static 'img/fotos-produtos/'|add:produto.foto_id|add:'.jpg' %}"
+                   alt="{{ produto.nome }} (foto ilustrativa)" loading="lazy" decoding="async">
+            {% else %}
+              <img src="{% static produto.ilustracao %}" alt="">
+            {% endif %}
           </div>
+          {% if not produto.imagem and produto.foto_id %}
+            <span class="selo selo--neutro">Foto ilustrativa</span>
+          {% endif %}
           <h3>{{ produto.nome }}</h3>
           <p class="preco">{{ produto.preco_formatado }} <small>/ {{ produto.unidade }}</small></p>
         </article>

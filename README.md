@@ -100,8 +100,9 @@ As encomendas e os produtos voltam; o superusuário é criado de novo. O `db.sql
 | Endereço | Página | App | O que tem |
 |---|---|---|---|
 | `/` | Início | loja | Destaque, 3 produtos do cardápio e como encomendar |
+| `/api/cep/<cep>/` | API de CEP | loja | Consulta ViaCEP com fallback BrasilAPI; responde `cep`, `rua`, `bairro`, `cidade` e `uf` |
 | `/cardapio/` | Cardápio | cardapio | Um cartão por produto (`{% for %}`) e filtro por categoria (`?categoria=pote`, `?categoria=todos`); com o aceite dos cookies, abre na última categoria vista |
-| `/encomenda/` | Encomenda | loja | Formulário (`EncomendaForm` e `ItemForm`) que confere as regras e grava a encomenda no banco |
+| `/encomenda/` | Encomenda | loja | Formulário (`EncomendaForm` e `ItemForm`); o CEP preenche o endereço e escolher retirada oculta os campos de entrega |
 | `/encomenda/<id>/ok/` | Confirmação | loja | Número, itens, taxa e total da encomenda gravada. Só abre para a equipe, o dono da conta ou quem fez a encomenda neste navegador; para o resto, 404 (`loja/acesso.py`) |
 | `/carrinho/` | Carrinho | loja | Itens guardados na sessão (`loja/carrinho.py`), soma e o formulário que finaliza: confere a data de cada item e grava a encomenda numa transação. Nas outras páginas, o botão flutuante do canto superior abre o carrinho num modal, com Finalizar compra apontando para cá |
 | `/carrinho/adicionar/<id>/` | (sem página) | loja | Só POST: botão Adicionar ao carrinho do cardápio; bolo de festa vai para `/encomenda/` |
@@ -126,6 +127,7 @@ Tudo o que dá a cara do site mora em `static/css/` e `static/js/`:
 - **`ds.css`:** os componentes `.btn`, `.btn--secundario`, `.cartao`, `.selo`, `.alerta`, `.campo`, `.tabela`, `.grade`, `.filtros`.
 - **`toast.css` e `js/toast.js`:** o aviso que aparece no canto da tela. Toda mensagem do sistema (encomenda enviada, login, erro) vira toast.
 - **`js/mascaras.js`:** a máscara dos campos com formato, como o telefone `(11) 91234-5678`.
+- **`js/cep.js`:** consulta o endpoint local de CEP e alterna a exibição dos campos de entrega.
 
 Para pôr a cara da sua agência, **não mexa no tokens.css nem no ds.css**: mude as variáveis ou cole o CSS da UC2 em **`static/css/estilo.css`**, que carrega depois e tem a palavra final. Veja tudo funcionando em `/design-system/`.
 
@@ -153,7 +155,7 @@ doce-lia-sistema/
 │   └── tests.py           ← configuração de produção: fotos com DEBUG=False e página 500
 ├── contas/
 │   ├── models.py          ← Usuario (AbstractUser + telefone, endereço, zona)
-│   ├── forms.py · views.py · urls.py · mixins.py (SoEquipeMixin) · admin.py · tests.py
+│   ├── forms.py · views.py · urls.py · regras.py · tentativas.py (limite do login) · mixins.py (SoEquipeMixin) · admin.py · tests.py
 │   └── templates/contas/cadastro.html
 ├── cardapio/
 │   ├── models.py          ← Produto
@@ -164,6 +166,7 @@ doce-lia-sistema/
 ├── loja/
 │   ├── models.py          ← Encomenda e ItemEncomenda
 │   ├── choices.py         ← forma, zona, taxa, status e tamanho do bolo
+│   ├── cep.py             ← consulta de CEP pelo ViaCEP, fallback BrasilAPI e cache
 │   ├── regras.py · conferir.py  ← as regras de negócio
 │   ├── acesso.py          ← quem pode ver uma encomenda
 │   ├── forms.py · formatos.py   ← formulários e a conferência do telefone
@@ -177,7 +180,7 @@ doce-lia-sistema/
 │   └── admin/base_site.html
 └── static/
     ├── css/tokens.css · ds.css · toast.css · estilo.css · admin.css
-    ├── js/toast.js · mascaras.js
+    ├── js/toast.js · mascaras.js · cep.js
     └── img/logo.svg · pote.svg · festa.svg · sao_joao.svg · salgado.svg
 ```
 

@@ -19,6 +19,7 @@ from contas.mixins import SoEquipeMixin
 
 from .acesso import guardar_na_sessao, pode_ver_encomenda
 from .carrinho import Carrinho, cabe_no_carrinho, soma_dos_itens
+from .cep import CepIndisponivel, CepInvalido, CepNaoEncontrado, buscar_cep
 from .conferir import data_aceita, data_aceita_para_itens
 from .cookies import (COOKIE_AVISO, VALIDADE_AVISO, apagar_preferencias, encomenda_lembrada, item_lembrado,
                       lembrar_encomenda, lembrar_item)
@@ -39,6 +40,19 @@ def ligar_ao_cliente(request, form):
     """Quem está logado fica ligado à encomenda; visitante sem conta deixa o campo usuario vazio."""
     if request.user.is_authenticated:
         form.instance.usuario = request.user
+
+
+class CepView(View):
+    def get(self, request, cep, *args, **kwargs):
+        try:
+            resultado = buscar_cep(cep)
+        except CepInvalido:
+            return JsonResponse({"erro": "CEP inválido"}, status=400)
+        except CepNaoEncontrado:
+            return JsonResponse({"erro": "CEP não encontrado"}, status=404)
+        except CepIndisponivel:
+            return JsonResponse({"erro": "Serviço de CEP indisponível"}, status=503)
+        return JsonResponse(resultado)
 
 
 class InicioView(TemplateView):
@@ -89,13 +103,20 @@ class CarrinhoView(TemplateView):
     def contexto(self, itens, form):
         return {"itens": itens, "soma": soma_dos_itens(itens), "form": form}
 
+    def avisar_itens_removidos(self, request, carrinho):
+        if carrinho.nomes_removidos:
+            messages.warning(request, "Item selecionado indisponível no cardápio e por isso foi retirado do carrinho.")
+
     def get(self, request, *args, **kwargs):
-        itens = Carrinho(request).itens()
+        carrinho = Carrinho(request)
+        itens = carrinho.itens()
+        self.avisar_itens_removidos(request, carrinho)
         return self.render_to_response(self.contexto(itens, EncomendaForm(initial=dados_iniciais(request))))
 
     def post(self, request, *args, **kwargs):
         carrinho = Carrinho(request)
         itens = carrinho.itens()
+        self.avisar_itens_removidos(request, carrinho)
         if not itens:
             messages.error(request, "O carrinho está vazio. Escolha os doces no cardápio.")
             return redirect("carrinho")

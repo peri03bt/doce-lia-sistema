@@ -2,7 +2,7 @@
    Não cria cor nova: liga as variáveis do admin aos tokens de tokens.css.
    Carregado por templates/admin/base_site.html, depois do CSS do próprio admin. */
 
-@import url("tokens.css");
+@import url("tokens.css?v=20261218-terracota");
 
 /* ---------- 1. Variáveis do admin → tokens do DS ---------- */
 :root,
@@ -65,7 +65,20 @@ body { background: var(--cor-fundo); }
 
 /* marca no cabeçalho, igual à navbar do site */
 #branding #site-name a { display: flex; align-items: center; gap: var(--esp-2); font-family: var(--fonte-titulo); font-weight: 700; color: #fff; }
-#branding #site-name img { width: 36px; height: 36px; }
+#branding #site-name .logo__monograma {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--raio-pilula);
+  background: var(--cor-destaque);
+  color: var(--cor-principal-escura);
+  font-family: "Bodoni Moda", Georgia, "Times New Roman", serif;
+  font-size: var(--texto-g);
+  font-weight: 600;
+  line-height: 1;
+}
 
 h1, h2, #content h1, #content h2 { font-family: var(--fonte-titulo); color: var(--cor-principal); }
 
@@ -83,7 +96,7 @@ input[type=text], input[type=password], input[type=email], input[type=url], inpu
 input[type=tel], textarea, select, .vTextField {
   border: 2px solid var(--cor-borda); border-radius: calc(var(--raio) - 4px);
 }
-input:focus, textarea:focus, select:focus { outline: 3px solid var(--cor-destaque); border-color: var(--cor-principal); }
+input:focus, textarea:focus, select:focus { outline: 3px solid var(--cor-principal-escura); border-color: var(--cor-principal); }
 
 /* mensagens: o toast.js transforma cada uma em toast; sem JavaScript, ficam como .alerta (a tag é sucesso, erro, aviso, info) */
 ul.messagelist li { border-left: 6px solid var(--cor-destaque); border-radius: var(--raio); }

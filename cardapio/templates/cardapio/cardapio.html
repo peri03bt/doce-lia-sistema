@@ -19,31 +19,41 @@
 
     <div class="grade">
       {% for produto in produtos %}
-        <article class="cartao{% if not produto.disponivel %} cartao--esgotado{% endif %}">
-          <div class="cartao__img">
+        <article class="cartao cartao--produto{% if not produto.disponivel %} cartao--esgotado{% endif %}">
+          <div class="cartao__img{% if produto.imagem or produto.foto_id %} cartao__img--foto{% endif %}">
             {% if produto.imagem %}
-              <img src="{{ produto.imagem.url }}" alt="{{ produto.nome }}">
+              <img src="{{ produto.imagem.url }}" alt="{{ produto.nome }}" loading="lazy" decoding="async">
+            {% elif produto.foto_id %}
+              <img src="{% static 'img/fotos-produtos/'|add:produto.foto_id|add:'.jpg' %}"
+                   alt="{{ produto.nome }} (foto ilustrativa)" loading="lazy" decoding="async">
             {% else %}
-              {# sem foto enviada: usa a ilustração da categoria (static/img/<categoria>.svg) #}
+              {# sem foto ou ilustração individual: usa o desenho da categoria #}
               <img src="{% static 'img/'|add:produto.categoria|add:'.svg' %}" alt="">
             {% endif %}
           </div>
-          <span class="selo selo--neutro">{{ produto.get_categoria_display }}</span>
+          <div class="cartao__meta">
+            <span class="selo selo--neutro">{{ produto.get_categoria_display }}</span>
+            {% if not produto.imagem and produto.foto_id %}
+              <span class="selo selo--neutro">Foto ilustrativa</span>
+            {% endif %}
+            {% if produto.so_sao_joao %}<span class="selo">Só em maio e junho</span>{% endif %}
+          </div>
           <h3>{{ produto.nome }}</h3>
-          <p class="suave">{{ produto.descricao }}</p>
-          <p class="preco">{{ produto.preco_formatado }} <small>/ {{ produto.unidade }}</small></p>
-          {% if produto.so_sao_joao %}<span class="selo">Só em maio e junho</span>{% endif %}
-          {% if not produto.disponivel %}
-            <span class="selo selo--neutro">Em falta</span>
-          {% elif produto.categoria == festa %}
-            <p><a class="btn btn--secundario" href="{% url 'encomenda' %}">Encomendar (escolha o tamanho)</a></p>
-          {% else %}
-            <form method="post" action="{% url 'carrinho_adicionar' produto.id %}" class="cartao__carrinho">
-              {% csrf_token %}
-              <label>Quantidade {{ form_carrinho.quantidade }}</label>
-              <button type="submit" class="btn">Adicionar ao carrinho</button>
-            </form>
-          {% endif %}
+          {% if produto.descricao %}<p class="cartao__descricao suave">{{ produto.descricao }}</p>{% endif %}
+          <div class="cartao__rodape">
+            <p class="preco">{{ produto.preco_formatado }} <small>/ {{ produto.unidade }}</small></p>
+            {% if not produto.disponivel %}
+              <span class="selo selo--neutro">Em falta</span>
+            {% elif produto.categoria == festa %}
+              <a class="btn btn--secundario" href="{% url 'encomenda' %}">Encomendar (escolha o tamanho)</a>
+            {% else %}
+              <form method="post" action="{% url 'carrinho_adicionar' produto.id %}" class="cartao__carrinho">
+                {% csrf_token %}
+                <label>Quantidade {{ form_carrinho.quantidade }}</label>
+                <button type="submit" class="btn">Adicionar ao carrinho</button>
+              </form>
+            {% endif %}
+          </div>
         </article>
       {% empty %}
         <p>Nenhum produto nesta categoria.</p>

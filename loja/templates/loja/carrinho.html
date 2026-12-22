@@ -1,41 +1,90 @@
-{# Ajuda: guia do professor E20 #}
+{# Ajuda: guia do professor E21 #}
 {% extends "base.html" %}
+{% load static %}
 
 {% block titulo %}Carrinho · Doce Lia{% endblock %}
 
 {% block conteudo %}
 <section class="secao">
   <div class="container">
-    <h1>Carrinho</h1>
+    <header class="carrinho__cabecalho">
+      <span class="carrinho__sobretitulo">Pedido em andamento</span>
+      <h1>Carrinho</h1>
+      <p>Confira seus doces e preencha os dados para combinar a encomenda.</p>
+    </header>
+
     {% if itens %}
-      <table class="tabela">
-        <tr><th>Produto</th><th>Qtd</th><th>Subtotal</th></tr>
-        {% for item in itens %}
-          <tr>
-            <td>{{ item.produto.nome }}</td>
-            <td>{{ item.quantidade }}</td>
-            <td>R$ {{ item.subtotal|floatformat:2 }}</td>
-          </tr>
-        {% endfor %}
-      </table>
-      <p class="preco">Soma dos itens: R$ {{ soma|floatformat:2 }}</p>
-      <p class="suave">A taxa de entrega entra na confirmação, conforme a zona. Bolo de festa é pela
-        <a href="{% url 'encomenda' %}">página de encomenda</a>, porque precisa do tamanho.</p>
+      <div class="carrinho__layout">
+        <section class="cartao carrinho__itens" aria-labelledby="carrinho-itens-titulo">
+          <div class="carrinho__secao-cabecalho">
+            <div>
+              <span class="carrinho__etiqueta">Sua seleção</span>
+              <h2 id="carrinho-itens-titulo">Doces escolhidos</h2>
+            </div>
+            <span class="carrinho__contagem">{{ carrinho_quantidade }} unidade{% if carrinho_quantidade != 1 %}s{% endif %}</span>
+          </div>
 
-      <form method="post" action="{% url 'carrinho_esvaziar' %}" class="carrinho__esvaziar">
-        {% csrf_token %}
-        <button type="submit" class="btn btn--secundario">Esvaziar o carrinho</button>
-      </form>
+          <ul class="carrinho__lista">
+            {% for item in itens %}
+              <li class="carrinho__item">
+                <div class="carrinho__produto">
+                  <h3>{{ item.produto.nome }}</h3>
+                  <p>{{ item.quantidade }} × {{ item.produto.preco_formatado }}</p>
+                </div>
+                <div class="carrinho__subtotal">
+                  <span>Subtotal</span>
+                  <strong>R$ {{ item.subtotal|floatformat:2 }}</strong>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
 
-      <h2>Finalizar a encomenda</h2>
-      <form method="post" class="form cartao">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn">Finalizar encomenda</button>
-      </form>
+        <aside class="cartao carrinho__resumo" aria-labelledby="carrinho-resumo-titulo">
+          <span class="carrinho__resumo-etiqueta">Resumo do pedido</span>
+          <h2 id="carrinho-resumo-titulo">Quase lá!</h2>
+          <p class="carrinho__resumo-linha">
+            <span>Soma dos doces</span>
+            <strong>R$ {{ soma|floatformat:2 }}</strong>
+          </p>
+          <p class="carrinho__resumo-aviso">A taxa de entrega é calculada ao preencher seus dados, conforme a zona.</p>
+          <a class="btn carrinho__continuar" href="#carrinho-finalizar">Preencher meus dados</a>
+          <a class="carrinho__voltar" href="{% url 'cardapio' %}">Continuar escolhendo doces</a>
+          <form method="post" action="{% url 'carrinho_esvaziar' %}" class="carrinho__esvaziar">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--secundario">Esvaziar o carrinho</button>
+          </form>
+        </aside>
+
+        <section class="cartao carrinho__checkout" id="carrinho-finalizar" aria-labelledby="carrinho-finalizar-titulo">
+          <span class="carrinho__etiqueta">Última etapa</span>
+          <h2 id="carrinho-finalizar-titulo">Dados da encomenda</h2>
+          <p class="carrinho__checkout-intro">Informe como e quando você quer receber seus doces.</p>
+          <form method="post" class="form carrinho__form" data-formulario-encomenda>
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn carrinho__finalizar">Finalizar encomenda</button>
+          </form>
+        </section>
+      </div>
     {% else %}
-      <p>O carrinho está vazio. <a href="{% url 'cardapio' %}">Escolha os doces no cardápio.</a></p>
+      <div class="cartao carrinho__vazio">
+        <span class="carrinho__vazio-icone" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="20" r="1"/>
+            <circle cx="17" cy="20" r="1"/>
+            <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6"/>
+          </svg>
+        </span>
+        <h2>Seu carrinho está vazio</h2>
+        <p>Escolha seus doces favoritos no cardápio para começar sua encomenda.</p>
+        <a class="btn" href="{% url 'cardapio' %}">Explorar o cardápio</a>
+      </div>
     {% endif %}
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/cep.js' %}" defer></script>
 {% endblock %}

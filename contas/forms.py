@@ -2,6 +2,7 @@
 """Cadastro do cliente: o UserCreationForm do Django (usuário e senha duas vezes) com os campos do Usuario."""
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth import get_user_model
 
 from loja.choices import Zona
 from loja.formatos import formatar_telefone
@@ -45,6 +46,17 @@ class CadastroForm(UserCreationForm):
         self.fields["zona"].choices = [("", "Escolha a zona")] + Zona.choices
         self.fields["password1"].widget.attrs["placeholder"] = "Pelo menos 8 caracteres"
         self.fields["password2"].widget.attrs["placeholder"] = "A mesma senha de novo"
+
+    def clean_email(self):
+     email = self.cleaned_data.get("email")
+
+     if email:
+        Usuario = get_user_model()
+
+        if Usuario.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Este e-mail já está cadastrado.")
+
+     return email
 
     def clean_telefone(self):
         return formatar_telefone(self.cleaned_data["telefone"])

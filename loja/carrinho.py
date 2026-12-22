@@ -13,6 +13,7 @@ from cardapio.models import Produto
 from .models import ItemEncomenda
 
 CHAVE_DA_SESSAO = "carrinho"
+CHAVE_NOMES_DA_SESSAO = "carrinho_nomes"
 QUANTIDADE_MAXIMA = 50  # por produto, o mesmo limite do ItemForm
 
 
@@ -24,6 +25,8 @@ class Carrinho:
     def __init__(self, request):
         self.sessao = request.session
         self.linhas = self.sessao.get(CHAVE_DA_SESSAO, [])
+        self.nomes_removidos = []
+        self._nomes = self.sessao.get(CHAVE_NOMES_DA_SESSAO, {})
 
     def linha_do(self, produto_id):
         for linha in self.linhas:
@@ -39,19 +42,33 @@ class Carrinho:
             self.linhas.append(linha)
         linha["qtd"] = min(linha["qtd"] + quantidade, QUANTIDADE_MAXIMA)
         self.sessao[CHAVE_DA_SESSAO] = self.linhas  # reatribui: assim o Django percebe que a sessão mudou
+        nomes = self.sessao.get(CHAVE_NOMES_DA_SESSAO, {})
+        nomes[str(produto.id)] = produto.nome
+        self.sessao[CHAVE_NOMES_DA_SESSAO] = nomes
 
     def itens(self):
         """Cada linha vira um ItemEncomenda, ainda sem gravar. Produto apagado, em falta ou de festa fica de fora."""
         produtos = Produto.objects.in_bulk([linha["produto"] for linha in self.linhas])  # uma consulta só
         itens = []
+        linhas_validas = []
         for linha in self.linhas:
             produto = produtos.get(linha["produto"])
             if produto is not None and cabe_no_carrinho(produto):
                 itens.append(ItemEncomenda(produto=produto, quantidade=linha["qtd"]))
+                linhas_validas.append(linha)
+            else:
+                nome = produto.nome if produto is not None else self._nomes.get(str(linha["produto"]))
+                self.nomes_removidos.append(nome or "Produto removido")
+                self._nomes.pop(str(linha["produto"]), None)
+        if len(linhas_validas) != len(self.linhas):
+            self.linhas = linhas_validas
+            self.sessao[CHAVE_DA_SESSAO] = self.linhas
+            self.sessao[CHAVE_NOMES_DA_SESSAO] = self._nomes
         return itens
 
     def esvaziar(self):
         self.sessao.pop(CHAVE_DA_SESSAO, None)  # pop, e não del: não quebra se o carrinho já estava vazio
+        self.sessao.pop(CHAVE_NOMES_DA_SESSAO, None)
 
     @transaction.atomic
     def finalizar(self, form, itens):

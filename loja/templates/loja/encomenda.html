@@ -1,24 +1,104 @@
 {# Ajuda: guia do professor E18 #}
 {% extends "base.html" %}
+{% load static %}
 
 {% block titulo %}Encomenda · Doce Lia{% endblock %}
 
 {% block conteudo %}
-<section class="secao">
+<section class="secao encomenda">
   <div class="container">
-    <h1>Fazer uma encomenda</h1>
-    <p>Pedimos só o que é preciso para entregar o seu bolo.</p>
-    <p class="alerta">
-      Bolo de festa: 3 dias de antecedência (5 em maio e junho) e no máximo 6 por dia.
-      Doces de São João só para entrega em maio ou junho.
-    </p>
+    <header class="encomenda__cabecalho">
+      <span class="encomenda__sobretitulo">Encomenda artesanal</span>
+      <h1>Faça sua encomenda</h1>
+      <p>Escolha seu doce e conte como podemos preparar tudo para você.</p>
+    </header>
 
-    <form method="post" class="form cartao">
-      {% csrf_token %}
-      {{ form.as_p }}
-      {{ item.as_p }}
-      <button type="submit" class="btn">Enviar encomenda</button>
-    </form>
+    <div class="encomenda__layout">
+      <form method="post" class="form cartao encomenda-form" data-formulario-encomenda>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ item.non_field_errors }}
+
+        <section class="encomenda-form__secao" aria-labelledby="encomenda-dados-titulo">
+          <div class="encomenda-form__cabecalho">
+            <span class="encomenda-form__numero" aria-hidden="true">01</span>
+            <div>
+              <h2 id="encomenda-dados-titulo">Seus dados</h2>
+              <p>Como podemos entrar em contato e quando você precisa do pedido?</p>
+            </div>
+          </div>
+          <div class="encomenda-form__grade">
+            <div class="encomenda-form__campo encomenda-form__campo--largo">{{ form.nome.as_field_group }}</div>
+            <div class="encomenda-form__campo">{{ form.telefone.as_field_group }}</div>
+            <div class="encomenda-form__campo">{{ form.data_entrega.as_field_group }}</div>
+          </div>
+        </section>
+
+        <section class="encomenda-form__secao" aria-labelledby="encomenda-entrega-titulo">
+          <div class="encomenda-form__cabecalho">
+            <span class="encomenda-form__numero" aria-hidden="true">02</span>
+            <div>
+              <h2 id="encomenda-entrega-titulo">Entrega</h2>
+              <p>Escolha entre receber em casa ou retirar seu pedido.</p>
+            </div>
+          </div>
+          <div class="encomenda-form__grade">
+            <div class="encomenda-form__campo">{{ form.forma.as_field_group }}</div>
+            <div class="encomenda-form__campo" data-campo-entrega>{{ form.cep.as_field_group }}</div>
+            <div class="encomenda-form__campo" data-campo-entrega>{{ form.zona.as_field_group }}</div>
+            <div class="encomenda-form__campo encomenda-form__campo--largo" data-campo-entrega>
+              {{ form.endereco.as_field_group }}
+            </div>
+            <div class="encomenda-form__campo encomenda-form__campo--opcao encomenda-form__campo--largo">
+              {{ form.sem_lactose.as_field_group }}
+            </div>
+          </div>
+        </section>
+
+        <section class="encomenda-form__secao" aria-labelledby="encomenda-doce-titulo">
+          <div class="encomenda-form__cabecalho">
+            <span class="encomenda-form__numero" aria-hidden="true">03</span>
+            <div>
+              <h2 id="encomenda-doce-titulo">Seu doce</h2>
+              <p>Escolha o produto e conte os detalhes do seu pedido.</p>
+            </div>
+          </div>
+          <div class="encomenda-form__grade">
+            <div class="encomenda-form__campo encomenda-form__campo--largo">{{ item.produto.as_field_group }}</div>
+            <div class="encomenda-form__campo encomenda-form__campo--largo">{{ item.sabor.as_field_group }}</div>
+            <div class="encomenda-form__campo">{{ item.quantidade.as_field_group }}</div>
+            <div class="encomenda-form__campo">{{ item.kg.as_field_group }}</div>
+          </div>
+        </section>
+
+        <div class="encomenda-form__rodape">
+          <p>Confira a data e seus dados de contato antes de enviar.</p>
+          <button type="submit" class="btn encomenda-form__enviar">Enviar encomenda</button>
+        </div>
+      </form>
+
+      <aside class="encomenda__lateral" aria-labelledby="encomenda-prazos-titulo">
+        <div class="encomenda__guia">
+          <span class="encomenda__selo">Antes de pedir</span>
+          <h2 id="encomenda-prazos-titulo">Um pouquinho de planejamento</h2>
+          <ul class="encomenda__prazos">
+            <li><strong>3 dias</strong><span>Bolos de festa precisam de antecedência.</span></li>
+            <li><strong>5 dias</strong><span>Em maio e junho, para bolos de festa.</span></li>
+            <li><strong>Até 6 por dia</strong><span>Esse é o limite diário de bolos de festa.</span></li>
+            <li><strong>São João</strong><span>Doces dessa categoria são para entrega em maio ou junho.</span></li>
+          </ul>
+        </div>
+        <div class="encomenda__dica">
+          <h3>Já sabe o sabor?</h3>
+          <p>Se quiser conhecer as opções antes de preencher, dê uma olhada no cardápio.</p>
+          <a href="{% url 'cardapio' %}">Explorar o cardápio</a>
+        </div>
+      </aside>
+    </div>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/cep.js' %}" defer></script>
 {% endblock %}

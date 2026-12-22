@@ -5,16 +5,56 @@
 {% block titulo %}Sobre · Doce Lia{% endblock %}
 
 {% block conteudo %}
-<section class="hero">
-    <div class="container">
-      <div class="pilha">
-        <h1>Sobre a Doce Lia</h1>
-        <p>A Dona Lia faz bolos e doces caseiros há 15 anos, com receitas de família. Começou vendendo bolo de pote para os vizinhos e hoje atende festas e encomendas na cidade.</p>
-        <p>Tudo é feito no dia, em pequenas quantidades. No São João, a cozinha ganha bolo de milho, canjica e pé de moleque.</p>
-        <p class="suave">Dados fictícios, criados para o curso Programador Web do Senac.</p>
+<section class="sobre-hero" aria-labelledby="sobre-titulo">
+  <div class="container sobre-hero__layout">
+    <div class="sobre-hero__conteudo">
+      <p class="sobre-hero__etiqueta">Nossa história</p>
+      <h1 id="sobre-titulo">Doces de família, feitos com carinho</h1>
+      <p class="sobre-hero__texto">
+        A Dona Lia faz bolos e doces caseiros há 15 anos, com receitas de família.
+        Começou vendendo bolo de pote para os vizinhos e hoje atende festas e encomendas na cidade.
+      </p>
+      <div class="sobre-hero__acoes">
         <a class="btn" href="{% url 'encomenda' %}">Fazer uma encomenda</a>
+        <a class="btn btn--secundario" href="{% url 'cardapio' %}">Conhecer o cardápio</a>
       </div>
-      <img src="{% static 'img/pote.svg' %}" alt="Ilustração de um bolo de pote">
     </div>
+
+    <figure class="sobre-hero__foto">
+      <img src="{% static 'img/fotos-produtos/bolo-de-pote-de-ninho-com-morango.jpg' %}"
+           alt="Bolos de pote com morango, foto ilustrativa" fetchpriority="high">
+      <figcaption class="hero__legenda selo">Foto ilustrativa</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="secao sobre-historia" aria-labelledby="sobre-historia-titulo">
+  <div class="container">
+    <header class="sobre-historia__cabecalho">
+      <p class="sobre-historia__etiqueta">O que faz parte da nossa história</p>
+      <h2 id="sobre-historia-titulo">Um carinho em cada detalhe</h2>
+      <p>Tradição de família, preparo cuidadoso e sabores que acompanham cada ocasião.</p>
+    </header>
+
+    <div class="grade sobre-historia__cartoes">
+      <article class="cartao sobre-historia__cartao">
+        <span class="sobre-historia__numero" aria-hidden="true">01</span>
+        <h3>Receitas de família</h3>
+        <p>A história começou com bolos de pote feitos para os vizinhos e cresceu com encomendas para festas.</p>
+      </article>
+      <article class="cartao sobre-historia__cartao">
+        <span class="sobre-historia__numero" aria-hidden="true">02</span>
+        <h3>Feitos no dia</h3>
+        <p>Bolos e doces preparados no dia, em pequenas quantidades.</p>
+      </article>
+      <article class="cartao sobre-historia__cartao">
+        <span class="sobre-historia__numero" aria-hidden="true">03</span>
+        <h3>Sabores de São João</h3>
+        <p>Em maio e junho, a cozinha ganha bolo de milho, canjica e pé de moleque.</p>
+      </article>
+    </div>
+
+    <p class="sobre-historia__nota">A Doce Lia e sua história são fictícias, criadas para o curso Programador Web do Senac.</p>
+  </div>
 </section>
 {% endblock %}

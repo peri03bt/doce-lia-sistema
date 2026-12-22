@@ -4,6 +4,7 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path("api/cep/<str:cep>/", views.CepView.as_view(), name="cep"),
     path("", views.InicioView.as_view(), name="inicio"),
     path("encomenda/", views.EncomendaView.as_view(), name="encomenda"),
     path("encomenda/<int:id>/ok/", views.EncomendaOkView.as_view(), name="encomenda_ok"),

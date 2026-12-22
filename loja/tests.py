@@ -3,12 +3,15 @@
 import json
 from datetime import date, timedelta
 from decimal import Decimal
+from io import BytesIO
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 import requests
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
+from django.core.cache import cache
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import resolve, reverse
 
@@ -29,6 +32,118 @@ Usuario = get_user_model()
 
 def mensagens(resposta):
     return [(m.tags, str(m)) for m in get_messages(resposta.wsgi_request)]
+
+
+class CepApiTest(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def resposta_json(self, dados):
+        return BytesIO(json.dumps(dados).encode("utf-8"))
+
+    def consultar(self, cep="00000-000"):
+        return self.client.get(reverse("cep", kwargs={"cep": cep}))
+
+    def test_busca_viacep_e_padroniza_os_campos(self):
+        dados = {
+            "cep": "00000-000",
+            "logradouro": "Rua Exemplo",
+            "bairro": "Centro",
+            "localidade": "Cidade Exemplo",
+            "uf": "SP",
+        }
+        with patch("loja.cep.urlopen", return_value=self.resposta_json(dados)) as abrir:
+            resposta = self.consultar()
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(
+            resposta.json(),
+            {"cep": "00000-000", "rua": "Rua Exemplo", "bairro": "Centro",
+             "cidade": "Cidade Exemplo", "uf": "SP"},
+        )
+        abrir.assert_called_once_with("https://viacep.com.br/ws/00000000/json/", timeout=3)
+
+    def test_erro_viacep_usa_brasilapi_com_o_mesmo_formato(self):
+        dados = {
+            "cep": "00000000",
+            "street": "Rua Exemplo",
+            "neighborhood": "Centro",
+            "city": "Cidade Exemplo",
+            "state": "SP",
+        }
+        with patch(
+            "loja.cep.urlopen",
+            side_effect=[self.resposta_json({"erro": True}), self.resposta_json(dados)],
+        ) as abrir:
+            resposta = self.consultar()
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(
+            resposta.json(),
+            {"cep": "00000-000", "rua": "Rua Exemplo", "bairro": "Centro",
+             "cidade": "Cidade Exemplo", "uf": "SP"},
+        )
+        self.assertEqual(abrir.call_count, 2)
+        self.assertEqual(abrir.call_args_list[1].args[0], "https://brasilapi.com.br/api/cep/v1/00000000")
+        self.assertEqual(abrir.call_args_list[1].kwargs["timeout"], 3)
+
+    def test_falha_de_rede_no_viacep_tambem_usa_brasilapi(self):
+        dados = {"street": "", "neighborhood": "", "city": "Cidade Exemplo", "state": "SP"}
+        with patch(
+            "loja.cep.urlopen",
+            side_effect=[URLError("sem conexão"), self.resposta_json(dados)],
+        ) as abrir:
+            resposta = self.consultar()
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(abrir.call_count, 2)
+
+    def test_cep_invalido_retorna_400_sem_chamar_api(self):
+        with patch("loja.cep.urlopen") as abrir:
+            resposta = self.consultar("123")
+
+        self.assertEqual(resposta.status_code, 400)
+        self.assertEqual(resposta.json(), {"erro": "CEP inválido"})
+        abrir.assert_not_called()
+
+    def test_cep_ausente_nas_duas_apis_retorna_404(self):
+        erro_brasilapi = HTTPError(
+            "https://brasilapi.com.br/api/cep/v1/00000000", 404, "Não encontrado", None, None
+        )
+        with patch(
+            "loja.cep.urlopen",
+            side_effect=[self.resposta_json({"erro": True}), erro_brasilapi],
+        ):
+            resposta = self.consultar()
+
+        self.assertEqual(resposta.status_code, 404)
+        self.assertEqual(resposta.json(), {"erro": "CEP não encontrado"})
+
+    def test_duas_apis_indisponiveis_retorna_503(self):
+        with patch("loja.cep.urlopen", side_effect=URLError("sem conexão")) as abrir:
+            resposta = self.consultar()
+
+        self.assertEqual(resposta.status_code, 503)
+        self.assertEqual(resposta.json(), {"erro": "Serviço de CEP indisponível"})
+        self.assertEqual(abrir.call_count, 2)
+
+    def test_consulta_valida_fica_em_cache_por_um_dia(self):
+        dados = {
+            "cep": "00000-000",
+            "logradouro": "Rua Exemplo",
+            "bairro": "Centro",
+            "localidade": "Cidade Exemplo",
+            "uf": "SP",
+        }
+        with patch("loja.cep.urlopen", return_value=self.resposta_json(dados)) as abrir:
+            with patch("loja.cep.cache.set", wraps=cache.set) as definir_cache:
+                primeira = self.consultar()
+                segunda = self.consultar()
+
+        self.assertEqual(primeira.json(), segunda.json())
+        abrir.assert_called_once()
+        self.assertEqual(definir_cache.call_args.kwargs["timeout"], 24 * 60 * 60)
 
 
 class PaginasTest(TestCase):
@@ -53,6 +168,10 @@ class PaginasTest(TestCase):
             resposta,
             f'<a href="{reverse("fale_conosco")}" class="ativo" aria-current="page">Fale conosco</a>',
         )
+
+    def test_marca_exibe_monograma_tipografico(self):
+        resposta = self.client.get(reverse("inicio"))
+        self.assertContains(resposta, '<span class="logo__monograma" aria-hidden="true">L</span>')
 
     def test_inicio_mostra_produtos_disponiveis_do_banco(self):
         Produto.objects.create(nome="Bolo de pote teste", categoria=Categoria.POTE, preco=Decimal("9.00"))
@@ -251,6 +370,41 @@ class EncomendaTest(TestCase):
         self.assertFalse(Encomenda.objects.exists())
         self.assertIn(("erro", "A encomenda não foi enviada. Confira os campos marcados."), mensagens(resposta))
 
+    def test_cep_valido_e_normalizado_no_formulario_de_entrega(self):
+        form = EncomendaForm(self.dados(
+            forma=Forma.ENTREGA,
+            zona=Zona.ZONA_1,
+            endereco="Rua Exemplo, 100",
+            cep="00000000",
+        ))
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["cep"], "00000-000")
+
+    def test_cep_invalido_e_recusado_na_entrega(self):
+        form = EncomendaForm(self.dados(
+            forma=Forma.ENTREGA,
+            zona=Zona.ZONA_1,
+            endereco="Rua Exemplo, 100",
+            cep="00000abc",
+        ))
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("cep", form.errors)
+
+    def test_retirada_ignora_cep_e_limpa_campos_de_entrega(self):
+        form = EncomendaForm(self.dados(
+            forma=Forma.RETIRADA,
+            zona=Zona.ZONA_1,
+            endereco="Rua Exemplo, 100",
+            cep="123",
+        ))
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["cep"], "")
+        self.assertIsNone(form.cleaned_data["zona"])
+        self.assertEqual(form.cleaned_data["endereco"], "")
+
     def test_entrega_sem_zona_e_endereco_recusada(self):
         resposta = self.client.post(reverse("encomenda"), self.dados(forma=Forma.ENTREGA))
         self.assertFalse(Encomenda.objects.exists())
@@ -338,6 +492,18 @@ class FormulariosPadraoTest(TestCase):
     def test_telefone_sem_ddd_recusado(self):
         form = EncomendaForm({"nome": "Cliente Teste", "telefone": "91234-5678", "data_entrega": "2030-03-10", "forma": Forma.RETIRADA})
         self.assertIn("Informe o telefone com DDD, por exemplo (11) 91234-5678.", form.errors["telefone"])
+
+    def test_cep_tem_mascara_e_autocomplete_de_endereco(self):
+        campo = EncomendaForm().fields["cep"]
+        self.assertEqual(campo.widget.attrs["data-mascara"], "cep")
+        self.assertEqual(campo.widget.attrs["autocomplete"], "postal-code")
+        self.assertEqual(campo.widget.attrs["maxlength"], "9")
+
+    def test_formulario_de_encomenda_carrega_o_autopreenchimento(self):
+        resposta = self.client.get(reverse("encomenda"))
+        self.assertContains(resposta, 'name="cep"')
+        self.assertContains(resposta, "data-campo-entrega")
+        self.assertContains(resposta, "js/cep.js")
 
 
 class CookiesTest(TestCase):
@@ -458,6 +624,13 @@ class CarrinhoTest(TestCase):
         self.assertEqual(pagina.context["soma"], Decimal("78.00"))  # R$ 54,00 + R$ 24,00
         self.assertContains(pagina, "R$ 78,00")
 
+    def test_carrinho_carrega_formulario_de_cep(self):
+        self.adicionar(self.pote, 1)
+        pagina = self.client.get(reverse("carrinho"))
+        self.assertContains(pagina, 'data-formulario-encomenda')
+        self.assertContains(pagina, 'name="cep"')
+        self.assertContains(pagina, "js/cep.js")
+
     def test_quantidade_acima_de_50_fica_em_50_e_texto_nao_muda_nada(self):
         self.adicionar(self.pote, 80)
         self.assertEqual(self.sessao()[0]["qtd"], 50)
@@ -481,7 +654,20 @@ class CarrinhoTest(TestCase):
         self.adicionar(self.pote, 2)
         self.adicionar(self.canjica, 1)
         Produto.objects.filter(id=self.canjica.id).update(disponivel=False)
-        self.assertEqual([i.produto for i in self.client.get(reverse("carrinho")).context["itens"]], [self.pote])
+        resposta = self.client.get(reverse("carrinho"))
+        self.assertEqual([i.produto for i in resposta.context["itens"]], [self.pote])
+        self.assertEqual(self.sessao(), [{"produto": self.pote.id, "qtd": 2}])
+        self.assertIn(("aviso", "Item selecionado indisponível no cardápio e por isso foi retirado do carrinho."),
+                      mensagens(resposta))
+
+    def test_produto_apagado_fica_de_fora_e_guarda_nome(self):
+        self.adicionar(self.pote, 2)
+        self.pote.delete()
+        resposta = self.client.get(reverse("carrinho"))
+        self.assertEqual(list(resposta.context["itens"]), [])
+        self.assertEqual(self.sessao(), [])
+        self.assertIn(("aviso", "Item selecionado indisponível no cardápio e por isso foi retirado do carrinho."),
+                      mensagens(resposta))
 
     def test_finalizar_grava_um_item_por_linha_e_esvazia(self):
         self.adicionar(self.pote, 6)

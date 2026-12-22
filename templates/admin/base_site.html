@@ -9,18 +9,18 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="icon" href="{% static 'img/logo.svg' %}">
+  <link rel="icon" href="{% static 'img/logo.svg' %}?v=20261221-bodoni-moda">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
-  <link rel="stylesheet" href="{% static 'css/toast.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@500;600;700&family=Fraunces:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=20261221-logo-bodoni-moda">
+  <link rel="stylesheet" href="{% static 'css/toast.css' %}?v=20261218-terracota">
   <script src="{% static 'js/toast.js' %}" defer></script>
 {% endblock %}
 
 {% block branding %}
 <div id="site-name">
   <a href="{% url 'admin:index' %}">
-    <img src="{% static 'img/logo.svg' %}" alt="" width="36" height="36">
+    <span class="logo__monograma" aria-hidden="true">L</span>
     <span>Doce Lia · Administração</span>
   </a>
 </div>

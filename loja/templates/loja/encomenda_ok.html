@@ -4,28 +4,67 @@
 {% block titulo %}Encomenda recebida · Doce Lia{% endblock %}
 
 {% block conteudo %}
-<section class="secao">
+<section class="secao encomenda-ok">
   <div class="container">
-    <h1>Encomenda recebida!</h1>
-    <p>Número da encomenda: <strong>{{ encomenda.id }}</strong></p>
-    <p>
-      Entrega em {{ encomenda.data_entrega|date:"d/m/Y" }}
-      ({{ encomenda.get_forma_display }}).
-    </p>
-    <table class="tabela">
-      <tr><th>Produto</th><th>Sabor</th><th>Qtd</th><th>Subtotal</th></tr>
-      {% for item in encomenda.itens.all %}
-      <tr>
-        <td>{{ item.produto.nome }}{% if item.kg %} ({{ item.kg|floatformat:1 }} kg){% endif %}</td>
-        <td>{{ item.sabor|default:"-" }}</td>
-        <td>{{ item.quantidade }}</td>
-        <td>R$ {{ item.subtotal|floatformat:2 }}</td>
-      </tr>
-      {% endfor %}
-    </table>
-    <p>Taxa de entrega: R$ {{ encomenda.taxa|floatformat:2 }}</p>
-    <p class="preco">Valor total: R$ {{ encomenda.total|floatformat:2 }}</p>
-    <p><a href="{% url 'cardapio' %}">Voltar ao cardápio</a></p>
+    <header class="cartao encomenda-ok__cabecalho">
+      <div class="encomenda-ok__mensagem">
+        <span class="encomenda-ok__icone" aria-hidden="true">✓</span>
+        <div>
+          <span class="encomenda-ok__status">Pedido recebido</span>
+          <h1>Encomenda recebida!</h1>
+          <p>Seu pedido foi registrado. Confira os detalhes abaixo.</p>
+        </div>
+      </div>
+      <div class="encomenda-ok__numero">
+        <span>Número do pedido</span>
+        <strong>#{{ encomenda.id }}</strong>
+      </div>
+    </header>
+
+    <div class="encomenda-ok__layout">
+      <section class="cartao encomenda-ok__itens" aria-labelledby="encomenda-ok-itens">
+        <h2 id="encomenda-ok-itens">Resumo dos itens</h2>
+        <div class="encomenda-ok__tabela">
+          <table class="tabela" aria-label="Itens da encomenda">
+            <thead>
+              <tr><th>Produto</th><th>Sabor</th><th>Qtd.</th><th>Subtotal</th></tr>
+            </thead>
+            <tbody>
+              {% for item in encomenda.itens.all %}
+                <tr>
+                  <td>{{ item.produto.nome }}{% if item.kg %} ({{ item.kg|floatformat:1 }} kg){% endif %}</td>
+                  <td>{{ item.sabor|default:"-" }}</td>
+                  <td>{{ item.quantidade }}</td>
+                  <td>R$ {{ item.subtotal|floatformat:2 }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="cartao encomenda-ok__resumo" aria-labelledby="encomenda-ok-resumo">
+        <h2 id="encomenda-ok-resumo">Entrega e total</h2>
+        <dl class="encomenda-ok__dados">
+          <div>
+            <dt>Data de entrega</dt>
+            <dd>{{ encomenda.data_entrega|date:"d/m/Y" }}</dd>
+          </div>
+          <div>
+            <dt>Forma</dt>
+            <dd>{{ encomenda.get_forma_display }}</dd>
+          </div>
+        </dl>
+        <p class="encomenda-ok__taxa"><span>Taxa de entrega</span><strong>R$ {{ encomenda.taxa|floatformat:2 }}</strong></p>
+        <p class="encomenda-ok__total"><span>Valor total</span><strong>R$ {{ encomenda.total|floatformat:2 }}</strong></p>
+        <p class="encomenda-ok__lembrete">Guarde o número do pedido para referência.</p>
+      </aside>
+    </div>
+
+    <nav class="encomenda-ok__acoes" aria-label="Próximas ações">
+      <a class="btn" href="{% url 'cardapio' %}">Voltar ao cardápio</a>
+      <a class="btn btn--secundario" href="{% url 'inicio' %}">Voltar ao início</a>
+    </nav>
   </div>
 </section>
 {% endblock %}

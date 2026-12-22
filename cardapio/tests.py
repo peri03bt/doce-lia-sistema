@@ -33,6 +33,26 @@ class CardapioTest(TestCase):
         self.assertEqual([p.nome for p in resposta.context["produtos"]], ["Brigadeiro de pote"])
         self.assertEqual(resposta.context["categoria"], Categoria.POTE)
 
+    def test_foto_estatica_por_produto_e_fallback_para_categoria(self):
+        com_foto = Produto.objects.create(nome="Bolo de pote de limão", categoria=Categoria.POTE,
+                                          preco=Decimal("9.50"))
+        sem_foto = Produto.objects.create(nome="Brigadeiro de pote", categoria=Categoria.POTE,
+                                          preco=Decimal("12.00"))
+
+        self.assertEqual(com_foto.foto_id(), "bolo-de-pote-de-limao")
+        self.assertEqual(sem_foto.foto_id(), "")
+        self.assertEqual(sem_foto.ilustracao(), "img/pote.svg")
+
+    def test_cardapio_mostra_foto_estatica_como_ilustrativa(self):
+        Produto.objects.create(nome="Bolo de pote de chocolate", categoria=Categoria.POTE,
+                               preco=Decimal("10.00"))
+
+        resposta = self.client.get(reverse("cardapio"), {"categoria": Categoria.POTE})
+
+        self.assertContains(resposta, "img/fotos-produtos/bolo-de-pote-de-chocolate.jpg")
+        self.assertContains(resposta, 'alt="Bolo de pote de chocolate (foto ilustrativa)"')
+        self.assertContains(resposta, "Foto ilustrativa")
+
     def test_categoria_salgado_filtra_produtos_e_mostra_ilustracao(self):
         salgado = Produto.objects.create(nome="Coxinha teste", categoria=Categoria.SALGADO, preco=Decimal("8.00"))
 
