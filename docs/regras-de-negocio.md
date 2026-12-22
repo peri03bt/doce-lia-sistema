@@ -1,6 +1,6 @@
 # Regras de negócio da Doce Lia
 
-Estado: vigente · Atualizado: 2026-12-10 · Verificado contra: código de 10/12/2026
+Estado: vigente · Atualizado: 2026-12-22 · Verificado contra: código de 22/12/2026
 
 Regras do kit da Doce Lia (loja fictícia de doces). Cada regra cita onde vive no código. **Código vence este doc** quando descreve comportamento; regra nova ou mudança de regra é decisão do dono do projeto (pergunte antes).
 
@@ -23,6 +23,7 @@ As quatro são conferidas juntas em `loja/conferir.py::data_aceita`, que marca o
 | RN06 | Retirada não paga taxa; entrega paga pela zona: R$ 6,00, R$ 8,00 ou R$ 10,00 | `loja/choices.py::TaxaEntrega`, `loja/choices.py::Zona.taxa`, `loja/regras.py::taxa_entrega` |
 | RN10 | Total = soma dos itens (preço × quantidade, ou preço × kg × quantidade) + taxa | `loja/regras.py::preco_item`, `loja/regras.py::total_encomenda`, `loja/models.py::Encomenda.total` |
 | — | Entrega exige zona e endereço; na retirada, os dois são apagados | `loja/forms.py::EncomendaForm.clean` |
+| — | CEP é opcional; a tela consulta `/api/cep/<cep>/` para sugerir rua, bairro e município, sem salvar o CEP na encomenda | `loja/forms.py::EncomendaForm`, `static/js/cep.js`; API registrada em `loja/urls.py` na main |
 | — | Quantidade de 1 a 50 por item | `loja/forms.py::ItemForm` |
 | — | Só produto disponível aparece no formulário e no cardápio | `loja/forms.py::ItemForm`, `cardapio/views.py::CardapioView` |
 

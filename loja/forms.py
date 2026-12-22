@@ -8,11 +8,27 @@ from cardapio.choices import Categoria
 from cardapio.models import Produto
 
 from .choices import Forma, TamanhoBolo, Zona
-from .formatos import formatar_telefone
+from .formatos import formatar_cep, formatar_telefone
 from .models import Encomenda
 
 
 class EncomendaForm(forms.ModelForm):
+    cep = forms.CharField(
+        label="CEP",
+        required=False,
+        help_text=("Opcional. A API de CEP da loja sugere rua, bairro e município. "
+                   "Confira, complete o endereço e informe número e complemento; o CEP não é salvo no pedido."),
+        widget=forms.TextInput(attrs={
+            "placeholder": "Ex.: 12345-678",
+            "data-mascara": "cep",
+            "data-busca-cep": "",
+            "data-url-cep": "/api/cep/",
+            "inputmode": "numeric",
+            "autocomplete": "postal-code",
+            "maxlength": "9",
+        }),
+    )
+
     class Meta:
         model = Encomenda
         fields = ["nome", "telefone", "data_entrega", "forma", "zona", "endereco", "sem_lactose"]
@@ -44,11 +60,15 @@ class EncomendaForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.order_fields(["nome", "telefone", "data_entrega", "forma", "zona", "cep", "endereco", "sem_lactose"])
         self.fields["forma"].choices = [("", "Escolha entrega ou retirada")] + Forma.choices
         self.fields["zona"].choices = [("", "Escolha a zona")] + Zona.choices
 
     def clean_telefone(self):
         return formatar_telefone(self.cleaned_data["telefone"])
+
+    def clean_cep(self):
+        return formatar_cep(self.cleaned_data["cep"])
 
     def clean(self):
         dados = super().clean()

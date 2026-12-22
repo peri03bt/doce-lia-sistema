@@ -154,6 +154,15 @@ class PaginasTest(TestCase):
         resposta = self.client.get(reverse("inicio"))
         self.assertContains(resposta, '<span class="logo__monograma" aria-hidden="true">L</span>')
 
+    def test_encomenda_mostra_cep_opcional_e_api_da_loja(self):
+        resposta = self.client.get(reverse("encomenda"))
+
+        self.assertContains(resposta, 'name="cep"')
+        self.assertContains(resposta, 'data-busca-cep')
+        self.assertContains(resposta, 'data-url-cep="/api/cep/"')
+        self.assertContains(resposta, "js/cep.js")
+        self.assertContains(resposta, "API de CEP")
+
     def test_inicio_mostra_produtos_disponiveis_do_banco(self):
         Produto.objects.create(nome="Bolo de pote teste", categoria=Categoria.POTE, preco=Decimal("9.00"))
         Produto.objects.create(nome="Canjica teste", categoria=Categoria.SAO_JOAO, preco=Decimal("12.00"), disponivel=False)
@@ -248,6 +257,13 @@ class EncomendaTest(TestCase):
         self.assertFalse(Encomenda.objects.exists())
         self.assertTrue(resposta.context["form"].errors)
 
+    def test_cep_da_consulta_nao_altera_o_endereco_salvo(self):
+        self.client.post(reverse("encomenda"), self.dados(
+            forma=Forma.ENTREGA, zona=Zona.ZONA_1, endereco="Rua Exemplo, 100", cep="12345-678"))
+
+        encomenda = Encomenda.objects.get()
+        self.assertEqual(encomenda.endereco, "Rua Exemplo, 100")
+
     def test_festa_sem_tamanho_recusada(self):
         self.client.post(reverse("encomenda"), self.dados(produto=self.festa.id, quantidade=1))
         self.assertFalse(Encomenda.objects.exists())
@@ -330,6 +346,21 @@ class FormulariosPadraoTest(TestCase):
     def test_telefone_sem_ddd_recusado(self):
         form = EncomendaForm({"nome": "Cliente Teste", "telefone": "91234-5678", "data_entrega": "2030-03-10", "forma": Forma.RETIRADA})
         self.assertIn("Informe o telefone com DDD, por exemplo (11) 91234-5678.", form.errors["telefone"])
+
+    def test_cep_opcional_e_validado_no_servidor(self):
+        dados = {"nome": "Cliente Teste", "telefone": "11912345678", "data_entrega": "2030-03-10",
+                 "forma": Forma.RETIRADA, "cep": "12345678"}
+        form = EncomendaForm(dados)
+
+        self.assertFalse(form.fields["cep"].required)
+        self.assertEqual(form.fields["cep"].widget.attrs["data-mascara"], "cep")
+        self.assertEqual(form.fields["cep"].widget.attrs["data-url-cep"], "/api/cep/")
+        self.assertEqual(form.fields["cep"].widget.attrs["autocomplete"], "postal-code")
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["cep"], "12345-678")
+
+        form = EncomendaForm({**dados, "cep": "12345"})
+        self.assertIn("Informe um CEP com 8 números, por exemplo 12345-678.", form.errors["cep"])
 
 
 class CookiesTest(TestCase):
