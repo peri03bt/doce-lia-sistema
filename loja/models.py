@@ -47,12 +47,13 @@ class Encomenda(models.Model):
 class ItemEncomenda(models.Model):
     encomenda = models.ForeignKey(Encomenda, on_delete=models.CASCADE, related_name="itens")
     produto = models.ForeignKey(Produto, on_delete=models.PROTECT)
+    preco_unitario = models.DecimalField("preço unitário", max_digits=7, decimal_places=2)
     sabor = models.CharField(max_length=60, blank=True)
     quantidade = models.PositiveIntegerField()
     kg = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
 
     def subtotal(self):
-        return preco_item(self.produto.preco, self.quantidade, self.kg)
+        return preco_item(self.preco_unitario, self.quantidade, self.kg)
 
     def __str__(self):
         return f"{self.quantidade} x {self.produto.nome}"

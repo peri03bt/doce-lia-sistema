@@ -47,7 +47,7 @@ def preco_item(preco, quantidade, kg=None):
 def total_encomenda(itens, forma, zona):
     total = taxa_entrega(forma, zona)
     for item in itens:
-        total = total + preco_item(item.produto.preco, item.quantidade, item.kg)
+        total = total + preco_item(item.preco_unitario, item.quantidade, item.kg)
     return total
 
 
