@@ -7,12 +7,13 @@ from io import BytesIO
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
+import requests
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.core.cache import cache
-from django.test import TestCase
-from django.urls import reverse
+from django.test import RequestFactory, TestCase, override_settings
+from django.urls import resolve, reverse
 
 from cardapio.choices import Categoria
 from cardapio.models import Produto
@@ -24,6 +25,7 @@ from .cookies import PREFERENCIAS
 from .forms import AdicionarAoCarrinhoForm, DiaDoPainelForm, EncomendaForm, ItemForm
 from .models import Encomenda
 from .regras import status_permitidos, total_do_dia
+from .views import AssistenteMensagemView, FaleConoscoView
 
 Usuario = get_user_model()
 
@@ -146,7 +148,7 @@ class CepApiTest(TestCase):
 
 class PaginasTest(TestCase):
     def test_paginas_publicas_abrem(self):
-        for nome in ("inicio", "encomenda", "sobre", "design_system", "login"):
+        for nome in ("inicio", "encomenda", "sobre", "fale_conosco", "design_system", "login"):
             with self.subTest(pagina=nome):
                 self.assertEqual(self.client.get(reverse(nome)).status_code, 200)
 
@@ -163,6 +165,22 @@ class PaginasTest(TestCase):
         conteudo = resposta.content.decode()
         self.assertNotIn("segredo", conteudo)
         self.assertNotIn("banco.local", conteudo)
+    def test_pagina_assistente_tem_formulario_e_token_csrf(self):
+        resposta = self.client.get(reverse("fale_conosco"))
+
+        self.assertContains(resposta, 'name="csrfmiddlewaretoken"')
+        self.assertContains(resposta, 'name="message"')
+        self.assertContains(resposta, 'maxlength="1000"')
+        self.assertContains(resposta, 'data-endpoint="/fale-conosco/mensagem/"')
+        self.assertContains(resposta, 'src="/static/js/assistente.js"')
+
+    def test_link_fale_conosco_fica_ativo_na_propria_pagina(self):
+        resposta = self.client.get(reverse("fale_conosco"))
+
+        self.assertContains(
+            resposta,
+            f'<a href="{reverse("fale_conosco")}" class="ativo" aria-current="page">Fale conosco</a>',
+        )
 
     def test_marca_exibe_monograma_tipografico(self):
         resposta = self.client.get(reverse("inicio"))
@@ -182,6 +200,114 @@ class PaginasTest(TestCase):
 
     def test_confirmacao_de_encomenda_inexistente_da_404(self):
         self.assertEqual(self.client.get(reverse("encomenda_ok", args=[999])).status_code, 404)
+
+
+class RotasFaleConoscoTest(TestCase):
+    def test_rotas_com_nome_apontam_para_as_views_corretas(self):
+        pagina = resolve(reverse("fale_conosco"))
+        mensagem = resolve(reverse("assistente_mensagem"))
+
+        self.assertIs(pagina.func.view_class, FaleConoscoView)
+        self.assertIs(mensagem.func.view_class, AssistenteMensagemView)
+
+
+@override_settings(OPENROUTER_API_KEY="chave-de-teste", OPENROUTER_MODEL="openrouter/free")
+class AssistenteMensagemTest(TestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def enviar(self, mensagem, sessao=None):
+        request = self.factory.post(
+            "/fale-conosco/mensagem/",
+            data=json.dumps({"message": mensagem}),
+            content_type="application/json",
+        )
+        request.session = {} if sessao is None else sessao
+        return AssistenteMensagemView.as_view()(request), request
+
+    def test_contexto_usa_produtos_do_banco_e_historico_fica_limitado(self):
+        Produto.objects.create(
+            nome="Doce de teste",
+            categoria=Categoria.POTE,
+            descricao="Descrição de teste",
+            preco=Decimal("12.50"),
+        )
+        sessao = {
+            "fale_conosco_historico": [
+                {"role": "user", "content": f"pergunta {indice}"}
+                for indice in range(10)
+            ]
+        }
+        with patch("loja.views.requests.post") as chamada:
+            chamada.return_value.status_code = 200
+            chamada.return_value.ok = True
+            chamada.return_value.json.return_value = {
+                "choices": [{"message": {"content": "Temos esse doce."}}]
+            }
+            resposta, request = self.enviar("Quais doces têm?", sessao)
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(json.loads(resposta.content)["resposta"], "Temos esse doce.")
+        mensagens_api = chamada.call_args.kwargs["json"]["messages"]
+        self.assertIn("Doce de teste", mensagens_api[0]["content"])
+        self.assertIn("R$ 12,50", mensagens_api[0]["content"])
+        self.assertEqual(len(request.session["fale_conosco_historico"]), 10)
+        self.assertEqual(request.session["fale_conosco_historico"][-2]["content"], "Quais doces têm?")
+
+    @override_settings(OPENROUTER_API_KEY="", OPENROUTER_MODEL="openrouter/free")
+    def test_configuracao_ausente_retorna_erro_sem_chamar_api(self):
+        with patch("loja.views.requests.post") as chamada:
+            resposta, _ = self.enviar("Oi")
+
+        self.assertEqual(resposta.status_code, 503)
+        self.assertIn("não está configurado", json.loads(resposta.content)["erro"])
+        chamada.assert_not_called()
+
+    def test_mensagem_longa_e_recusada(self):
+        with patch("loja.views.requests.post") as chamada:
+            resposta, _ = self.enviar("a" * 1001)
+
+        self.assertEqual(resposta.status_code, 413)
+        chamada.assert_not_called()
+
+    def test_erros_da_api_e_resposta_vazia_sao_amigaveis(self):
+        for codigo, esperado in (
+            (401, "acesso ao assistente"),
+            (429, "muitas solicitações"),
+        ):
+            with self.subTest(codigo=codigo), patch("loja.views.requests.post") as chamada:
+                chamada.return_value.status_code = codigo
+                resposta, _ = self.enviar("Oi")
+                self.assertIn(esperado, json.loads(resposta.content)["erro"])
+
+        with patch("loja.views.requests.post") as chamada:
+            chamada.side_effect = requests.Timeout
+            resposta, _ = self.enviar("Oi")
+        self.assertEqual(resposta.status_code, 504)
+
+        with patch("loja.views.requests.post") as chamada:
+            chamada.return_value.status_code = 200
+            chamada.return_value.ok = True
+            chamada.return_value.json.return_value = {"choices": [{"message": {"content": None}}]}
+            resposta, _ = self.enviar("Oi")
+        self.assertEqual(resposta.status_code, 502)
+        self.assertIn("não conseguiu formular", json.loads(resposta.content)["erro"])
+
+    def test_api_indisponivel_retorna_erro_amigavel(self):
+        with patch("loja.views.requests.post") as chamada:
+            chamada.side_effect = requests.ConnectionError
+            resposta, _ = self.enviar("Oi")
+
+        self.assertEqual(resposta.status_code, 503)
+        self.assertIn("temporariamente indisponível", json.loads(resposta.content)["erro"])
+
+        with patch("loja.views.requests.post") as chamada:
+            chamada.return_value.status_code = 500
+            chamada.return_value.ok = False
+            resposta, _ = self.enviar("Oi")
+
+        self.assertEqual(resposta.status_code, 503)
+        self.assertIn("temporariamente indisponível", json.loads(resposta.content)["erro"])
 
 
 class MinhasEncomendasTest(TestCase):

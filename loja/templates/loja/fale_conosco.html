@@ -1,0 +1,56 @@
+{# Ajuda: ninguém #}
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Fale conosco · Doce Lia{% endblock %}
+
+{% block conteudo %}
+<section class="secao">
+  <div class="container">
+    <h1>Fale conosco</h1>
+    <p class="suave">Tire dúvidas sobre os doces e como fazer seu pedido.</p>
+
+    <section class="cartao" aria-labelledby="titulo-assistente">
+      <h2 id="titulo-assistente">Assistente virtual</h2>
+      <div
+        id="assistente-mensagens"
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions text"
+        aria-label="Conversa com o assistente"
+      >
+        <p class="alerta alerta--info" data-remetente="assistente">
+          Olá! Posso ajudar com os produtos do cardápio e com seu pedido.
+        </p>
+      </div>
+
+      <form
+        id="form-assistente"
+        class="form"
+        method="post"
+        action="{% url 'assistente_mensagem' %}"
+        data-chat-form
+        data-endpoint="{% url 'assistente_mensagem' %}"
+      >
+        {% csrf_token %}
+        <div class="campo">
+          <label for="mensagem-assistente">Sua mensagem</label>
+          <textarea
+            id="mensagem-assistente"
+            name="message"
+            rows="3"
+            maxlength="1000"
+            placeholder="Ex.: Quais doces estão disponíveis?"
+            required
+          ></textarea>
+        </div>
+        <button class="btn" type="submit">Enviar mensagem</button>
+      </form>
+      <noscript>
+        <p class="alerta alerta--aviso">Ative o JavaScript para conversar com o assistente.</p>
+      </noscript>
+    </section>
+  </div>
+</section>
+<script src="{% static 'js/assistente.js' %}" defer></script>
+{% endblock %}
