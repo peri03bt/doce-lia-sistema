@@ -152,6 +152,19 @@ class PaginasTest(TestCase):
             with self.subTest(pagina=nome):
                 self.assertEqual(self.client.get(reverse(nome)).status_code, 200)
 
+    def test_saude_com_banco_responde_ok(self):
+        resposta = self.client.get(reverse("saude"))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.json(), {"site": "ok", "banco": "ok"})
+
+    def test_saude_sem_banco_responde_503_sem_detalhes(self):
+        with patch("loja.views.connection.cursor", side_effect=Exception("senha=segredo host=banco.local detalhe privado")):
+            resposta = self.client.get(reverse("saude"))
+        self.assertEqual(resposta.status_code, 503)
+        self.assertEqual(resposta.json(), {"site": "ok", "banco": "erro"})
+        conteudo = resposta.content.decode()
+        self.assertNotIn("segredo", conteudo)
+        self.assertNotIn("banco.local", conteudo)
     def test_pagina_assistente_tem_formulario_e_token_csrf(self):
         resposta = self.client.get(reverse("fale_conosco"))
 
@@ -360,11 +373,14 @@ class EncomendaTest(TestCase):
         return base
 
     def test_encomenda_valida_grava_redireciona_e_avisa(self):
-        resposta = self.client.post(reverse("encomenda"), self.dados())
+        with self.assertLogs("loja.views", level="INFO") as logs:
+            resposta = self.client.post(reverse("encomenda"), self.dados())
         encomenda = Encomenda.objects.get()
         self.assertRedirects(resposta, reverse("encomenda_ok", args=[encomenda.id]))
         self.assertEqual(encomenda.total(), Decimal("36.00"))
         self.assertIn(("sucesso", f"Encomenda nº {encomenda.id} recebida! Obrigada, Cliente Teste."), mensagens(resposta))
+        self.assertIn(f"encomenda {encomenda.id} criada", logs.output[-1])
+        self.assertNotIn("Cliente Teste", "\n".join(logs.output))
 
     def test_preco_da_encomenda_fica_congelado_apos_alterar_produto(self):
         self.client.post(reverse("encomenda"), self.dados())

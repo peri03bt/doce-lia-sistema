@@ -1,5 +1,10 @@
 # Ajuda: guia do professor E21
 """Views da loja, todas baseadas em classe (CBV): cada página escolhe a classe genérica do Django que já faz o trabalho."""
+import logging
+
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import connection, transaction
 import json
 
 import requests
@@ -27,6 +32,8 @@ from .cookies import (COOKIE_AVISO, VALIDADE_AVISO, apagar_preferencias, encomen
 from .forms import AdicionarAoCarrinhoForm, DiaDoPainelForm, EncomendaForm, ItemForm
 from .models import Encomenda, ItemEncomenda
 from .regras import total_do_dia
+
+logger = logging.getLogger(__name__)
 
 
 def dados_iniciais(request):
@@ -65,6 +72,16 @@ class InicioView(TemplateView):
         return contexto
 
 
+class SaudeView(View):
+    def get(self, request, *args, **kwargs):
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+        except Exception:
+            return JsonResponse({"site": "ok", "banco": "erro"}, status=503)
+        return JsonResponse({"site": "ok", "banco": "ok"})
+
+
 class EncomendaView(TemplateView):
     """Dois formulários na mesma página: a encomenda (ModelForm) e o item (Form). Só grava se os dois e a data passarem."""
 
@@ -90,6 +107,7 @@ class EncomendaView(TemplateView):
                     preco_unitario=item.cleaned_data["produto"].preco,
                     **item.cleaned_data,
                 )
+            logger.info("encomenda %s criada", nova.id)
             guardar_na_sessao(request, nova)
             messages.success(request, f"Encomenda nº {nova.id} recebida! Obrigada, {nova.nome}.")
             resposta = redirect("encomenda_ok", id=nova.id)
@@ -131,6 +149,7 @@ class CarrinhoView(TemplateView):
         if form.is_valid() and data_aceita_para_itens(form, pedidos):
             ligar_ao_cliente(request, form)
             nova = carrinho.finalizar(form, itens)
+            logger.info("encomenda %s criada", nova.id)
             guardar_na_sessao(request, nova)
             messages.success(request, f"Encomenda nº {nova.id} recebida! Obrigada, {nova.nome}.")
             resposta = redirect("encomenda_ok", id=nova.id)

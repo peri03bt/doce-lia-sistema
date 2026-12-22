@@ -73,6 +73,12 @@ Diferenças para o App Service:
 - `DJANGO_MEDIA_ROOT=/app/media`: as fotos enviadas somem a cada deploy, até montar um Azure Files nessa pasta.
 - O fluxo da equipe é: branch → PR → CI verde → 1 aprovação → merge → `deploy.yml` → site atualizado em poucos minutos.
 
+## Como ver o log em produção
+
+Os logs do Django e da aplicação são enviados para o console, com nível mínimo `INFO` (`config/settings.py::LOGGING`). No Azure Container Apps, abra o recurso `doce-lia`, entre em **Monitoramento → Logs** e consulte os logs do contêiner (`ContainerAppConsoleLogs_CL`, quando a saída estiver configurada no workspace do Log Analytics). Também é possível abrir **Monitoramento → Métricas** ou a área de logs ao vivo do recurso, conforme o plano e a configuração da conta.
+
+Na saída do contêiner, procure pelo texto `encomenda N criada`, trocando `N` pelo número desejado. Esse registro contém só o identificador da encomenda; não registra nome, telefone, endereço ou outros dados pessoais.
+
 ## Pontos de atenção
 
 - **Trocar SQLite por PostgreSQL não leva os dados.** O banco novo começa vazio: `migrate`, `createsuperuser` e os produtos de novo pelo admin (ou `dumpdata`/`loaddata`, só com dados fictícios).
