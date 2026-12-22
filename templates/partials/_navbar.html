@@ -12,6 +12,7 @@
         <li><a href="{% url 'inicio' %}" {% if pagina == "inicio" %}class="ativo" aria-current="page"{% endif %}>Início</a></li>
         <li><a href="{% url 'cardapio' %}" {% if pagina == "cardapio" %}class="ativo" aria-current="page"{% endif %}>Cardápio</a></li>
         <li><a href="{% url 'encomenda' %}" {% if pagina == "encomenda" %}class="ativo" aria-current="page"{% endif %}>Encomenda</a></li>
+        <li><a href="{% url 'fale_conosco' %}" {% if pagina == "fale_conosco" %}class="ativo" aria-current="page"{% endif %}>Fale conosco</a></li>
         <li><a href="{% url 'sobre' %}" {% if pagina == "sobre" %}class="ativo" aria-current="page"{% endif %}>Sobre</a></li>
         {% if user.is_authenticated %}
           <li><a href="{% url 'minhas_encomendas' %}" {% if pagina == "minhas_encomendas" %}class="ativo" aria-current="page"{% endif %}>Minhas encomendas</a></li>
