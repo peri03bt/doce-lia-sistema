@@ -54,7 +54,9 @@ class Carrinho:
         for linha in self.linhas:
             produto = produtos.get(linha["produto"])
             if produto is not None and cabe_no_carrinho(produto):
-                itens.append(ItemEncomenda(produto=produto, quantidade=linha["qtd"]))
+                itens.append(ItemEncomenda(
+                    produto=produto, preco_unitario=produto.preco, quantidade=linha["qtd"]
+                ))
                 linhas_validas.append(linha)
             else:
                 nome = produto.nome if produto is not None else self._nomes.get(str(linha["produto"]))
@@ -76,6 +78,7 @@ class Carrinho:
         encomenda = form.save()
         for item in itens:
             item.encomenda = encomenda
+            item.preco_unitario = item.produto.preco
         ItemEncomenda.objects.bulk_create(itens)
         self.esvaziar()
         return encomenda
