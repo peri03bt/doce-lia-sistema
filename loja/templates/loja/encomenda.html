@@ -1,5 +1,6 @@
 {# Ajuda: guia do professor E18 #}
 {% extends "base.html" %}
+{% load static %}
 
 {% block titulo %}Encomenda · Doce Lia{% endblock %}
 
@@ -13,7 +14,7 @@
     </header>
 
     <div class="encomenda__layout">
-      <form method="post" class="form cartao encomenda-form">
+      <form method="post" class="form cartao encomenda-form" data-formulario-encomenda>
         {% csrf_token %}
         {{ form.non_field_errors }}
         {{ item.non_field_errors }}
@@ -43,8 +44,11 @@
           </div>
           <div class="encomenda-form__grade">
             <div class="encomenda-form__campo">{{ form.forma.as_field_group }}</div>
-            <div class="encomenda-form__campo">{{ form.zona.as_field_group }}</div>
-            <div class="encomenda-form__campo encomenda-form__campo--largo">{{ form.endereco.as_field_group }}</div>
+            <div class="encomenda-form__campo" data-campo-entrega>{{ form.cep.as_field_group }}</div>
+            <div class="encomenda-form__campo" data-campo-entrega>{{ form.zona.as_field_group }}</div>
+            <div class="encomenda-form__campo encomenda-form__campo--largo" data-campo-entrega>
+              {{ form.endereco.as_field_group }}
+            </div>
             <div class="encomenda-form__campo encomenda-form__campo--opcao encomenda-form__campo--largo">
               {{ form.sem_lactose.as_field_group }}
             </div>
@@ -93,4 +97,8 @@
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/cep.js' %}" defer></script>
 {% endblock %}

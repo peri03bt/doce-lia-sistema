@@ -4,7 +4,7 @@ Guia para o Claude Code (e para quem programa) neste repositório.
 
 **Doce Lia** é o sistema de uma loja fictícia de doces artesanais: site com cardápio, encomenda gravada no banco, conta do cliente, área da Dona Lia (só equipe) e admin. Projeto didático da UC3 (Programador Web, Senac): código claro, em português, no padrão de mercado.
 
-Pilha: Python 3.12 a 3.14 · Django 5.2.20 · SQLite (`db.sqlite3`) no computador e PostgreSQL (`psycopg`) no Azure · Pillow · WhiteNoise e gunicorn em produção · CSS próprio sem framework (Design System em `static/css/`) · JavaScript só no toast (`static/js/toast.js`) e nas máscaras dos formulários (`static/js/mascaras.js`).
+Pilha: Python 3.12 a 3.14 · Django 5.2.20 · SQLite (`db.sqlite3`) no computador e PostgreSQL (`psycopg`) no Azure · Pillow · WhiteNoise e gunicorn em produção · CSS próprio sem framework (Design System em `static/css/`) · JavaScript sem framework para toast (`static/js/toast.js`), máscaras (`static/js/mascaras.js`) e CEP/endereço na encomenda (`static/js/cep.js`).
 
 ## Comandos
 
@@ -35,7 +35,7 @@ Lista comentada de todos os comandos: `COMANDOS-DJANGO.md`.
 | `BUGS_E_MELHORIAS.md` | antes de corrigir um bug ou escolher a próxima melhoria | bugs conhecidos por gravidade e sugestões de backend e frontend, com arquivo e símbolo |
 | `docs/regras-de-negocio.md` | antes de mexer em encomenda, data, taxa, tamanho ou status | RN01 a RN10, RF10, acesso e conta do cliente, e onde cada regra vive no código |
 | `docs/deploy-e-ambientes.md` | antes de mexer em `settings.py`, variável de ambiente ou publicar no Azure | desenvolvimento x produção, cada variável, peças de produção, conferência antes de publicar |
-| `docs/adr/README.md` | antes de reverter uma decisão que parece estranha | opções em `choices.py`, mensagens por toast, views em classe, máscara e placeholder, imagem antiga apagada, modal com popover sem JavaScript, usuário customizado (`contas.Usuario`), painel só para equipe, confirmação da encomenda protegida e deploy no Azure com PostgreSQL |
+| `docs/adr/README.md` | antes de reverter uma decisão que parece estranha | opções em `choices.py`, mensagens por toast, views em classe, máscara e placeholder com CEP automático, imagem antiga apagada, modal com popover sem JavaScript, usuário customizado (`contas.Usuario`), painel só para equipe, confirmação da encomenda protegida e deploy no Azure com PostgreSQL |
 | `.claude/skills/limpar-codigo-morto/` (`/limpar-codigo-morto`) | antes de apagar código, template, CSS ou pacote que parece sem uso | levantamento por script, auditoria pelo agent `auditor-de-codigo-morto`, limpeza por lote aprovado |
 | `/design-system/` (no navegador) | antes de criar ou mudar template ou CSS | cores, fontes, botões, cartões, alertas, toast, botão flutuante e modal, formulário, tabela |
 
@@ -52,7 +52,7 @@ loja/         encomenda e páginas da loja
   acesso.py     quem pode ver uma encomenda (equipe, dono da conta, quem a fez nesta sessão); página que mostra encomenda usa pode_ver_encomenda
   models.py     Encomenda (FK usuario opcional, SET_NULL), ItemEncomenda (FK Produto com PROTECT), bolos_de_festa_no_dia
   forms.py      EncomendaForm (ModelForm) e ItemForm (Form), com placeholder e máscara nos widgets
-  formatos.py   conferência no servidor dos campos com máscara (formatar_telefone)
+  formatos.py   conferência no servidor dos campos com máscara (formatar_telefone, formatar_cep)
   carrinho.py   Carrinho na sessão (só id e quantidade; bolo de festa não entra) e finalizar com transaction.atomic
   context_processors.py  carrinho (itens, soma, quantidade) em toda página, para o botão flutuante
   cookies.py    aviso e preferências em cookie (zona, forma, produto, tamanho, categoria): só com o aceite, valor sempre conferido, nada de dado pessoal
@@ -61,7 +61,7 @@ cardapio/     Produto (models.py), Categoria (choices.py), página e JSON (views
   signals.py    apaga do disco a imagem trocada ou do produto apagado; limpar_imagens_orfas (management/commands) para as antigas
 templates/    base.html, partials/ (_navbar, _footer, _carrinho_flutuante: botão no canto superior e modal), registration/login.html, admin/base_site.html, 404.html, 500.html (sem base.html)
 static/css/   tokens.css (decisões de design) → ds.css (componentes) e toast.css → estilo.css (personalização, carrega por último); admin.css
-static/js/    toast.js · mascaras.js (telefone, cep, cpf, cnpj), os dois carregados no base.html
+static/js/    toast.js · mascaras.js (telefone, cep, cpf, cnpj) no base.html · cep.js na página de encomenda
 docs/         regras-de-negocio.md, deploy-e-ambientes.md, adr/
 .claude/      skills/limpar-codigo-morto (script e critérios) · agents/auditor-de-codigo-morto.md
 ```

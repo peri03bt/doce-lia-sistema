@@ -213,6 +213,7 @@
 .encomenda-form__cabecalho p { margin: 0; color: var(--cor-texto-suave); font-size: var(--texto-p); }
 .encomenda-form__grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-4); }
 .encomenda-form__campo { display: grid; min-width: 0; gap: var(--esp-1); }
+.encomenda-form__campo[hidden] { display: none; }
 .encomenda-form__campo--largo { grid-column: 1 / -1; }
 .encomenda-form__campo label { order: 1; color: var(--cor-texto); font-size: var(--texto-p); font-weight: 800; }
 .encomenda-form__campo input:not([type="checkbox"]), .encomenda-form__campo select, .encomenda-form__campo textarea {

@@ -1,5 +1,6 @@
 {# Ajuda: guia do professor E21 #}
 {% extends "base.html" %}
+{% load static %}
 
 {% block titulo %}Carrinho · Doce Lia{% endblock %}
 
@@ -59,7 +60,7 @@
           <span class="carrinho__etiqueta">Última etapa</span>
           <h2 id="carrinho-finalizar-titulo">Dados da encomenda</h2>
           <p class="carrinho__checkout-intro">Informe como e quando você quer receber seus doces.</p>
-          <form method="post" class="form carrinho__form">
+          <form method="post" class="form carrinho__form" data-formulario-encomenda>
             {% csrf_token %}
             {{ form.as_p }}
             <button type="submit" class="btn carrinho__finalizar">Finalizar encomenda</button>
@@ -82,4 +83,8 @@
     {% endif %}
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/cep.js' %}" defer></script>
 {% endblock %}

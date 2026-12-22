@@ -8,11 +8,25 @@ from cardapio.choices import Categoria
 from cardapio.models import Produto
 
 from .choices import Forma, TamanhoBolo, Zona
-from .formatos import formatar_telefone
+from .formatos import formatar_cep, formatar_telefone
 from .models import Encomenda
 
 
 class EncomendaForm(forms.ModelForm):
+    cep = forms.CharField(
+        label="CEP",
+        required=False,
+        max_length=9,
+        help_text="Digite o CEP para preencher o endereço automaticamente.",
+        widget=forms.TextInput(attrs={
+            "placeholder": "00000-000",
+            "data-mascara": "cep",
+            "inputmode": "numeric",
+            "autocomplete": "postal-code",
+            "maxlength": "9",
+        }),
+    )
+
     class Meta:
         model = Encomenda
         fields = ["nome", "telefone", "data_entrega", "forma", "zona", "endereco", "sem_lactose"]
@@ -50,6 +64,12 @@ class EncomendaForm(forms.ModelForm):
     def clean_telefone(self):
         return formatar_telefone(self.cleaned_data["telefone"])
 
+    def clean_cep(self):
+        cep = self.cleaned_data.get("cep", "")
+        if not cep or self.data.get("forma") == Forma.RETIRADA:
+            return ""
+        return formatar_cep(cep)
+
     def clean(self):
         dados = super().clean()
         if dados.get("forma") == Forma.ENTREGA:
@@ -60,6 +80,7 @@ class EncomendaForm(forms.ModelForm):
         else:
             dados["zona"] = None
             dados["endereco"] = ""
+            dados["cep"] = ""
         return dados
 
 

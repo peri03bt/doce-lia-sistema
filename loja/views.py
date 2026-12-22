@@ -4,7 +4,7 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db import connection
+from django.db import connection, transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -18,6 +18,7 @@ from contas.mixins import SoEquipeMixin
 
 from .acesso import guardar_na_sessao, pode_ver_encomenda
 from .carrinho import Carrinho, cabe_no_carrinho, soma_dos_itens
+from .cep import CepIndisponivel, CepInvalido, CepNaoEncontrado, buscar_cep
 from .conferir import data_aceita, data_aceita_para_itens
 from .cookies import (COOKIE_AVISO, VALIDADE_AVISO, apagar_preferencias, encomenda_lembrada, item_lembrado,
                       lembrar_encomenda, lembrar_item)
@@ -40,6 +41,19 @@ def ligar_ao_cliente(request, form):
     """Quem está logado fica ligado à encomenda; visitante sem conta deixa o campo usuario vazio."""
     if request.user.is_authenticated:
         form.instance.usuario = request.user
+
+
+class CepView(View):
+    def get(self, request, cep, *args, **kwargs):
+        try:
+            resultado = buscar_cep(cep)
+        except CepInvalido:
+            return JsonResponse({"erro": "CEP inválido"}, status=400)
+        except CepNaoEncontrado:
+            return JsonResponse({"erro": "CEP não encontrado"}, status=404)
+        except CepIndisponivel:
+            return JsonResponse({"erro": "Serviço de CEP indisponível"}, status=503)
+        return JsonResponse(resultado)
 
 
 class InicioView(TemplateView):
@@ -79,8 +93,13 @@ class EncomendaView(TemplateView):
         item_ok = item.is_valid()
         if form_ok and item_ok and data_aceita(form, item):
             ligar_ao_cliente(request, form)
-            nova = form.save()
-            ItemEncomenda.objects.create(encomenda=nova, **item.cleaned_data)
+            with transaction.atomic():
+                nova = form.save()
+                ItemEncomenda.objects.create(
+                    encomenda=nova,
+                    preco_unitario=item.cleaned_data["produto"].preco,
+                    **item.cleaned_data,
+                )
             logger.info("encomenda %s criada", nova.id)
             guardar_na_sessao(request, nova)
             messages.success(request, f"Encomenda nº {nova.id} recebida! Obrigada, {nova.nome}.")

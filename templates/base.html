@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="{% static 'css/estilo.css' %}?v=20261221-sobre">
     <script src="{% static 'js/toast.js' %}" defer></script>
     <script src="{% static 'js/mascaras.js' %}" defer></script>
+    {% block scripts %}{% endblock %}
   </head>
   <body>
     {% include "partials/_navbar.html" %}

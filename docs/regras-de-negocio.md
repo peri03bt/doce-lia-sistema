@@ -21,8 +21,8 @@ As quatro são conferidas juntas em `loja/conferir.py::data_aceita`, que marca o
 |---|---|---|
 | RN04 | Bolo de festa só sai em 1; 1,5; 2 ou 3 kg, e o tamanho é obrigatório | `loja/choices.py::TamanhoBolo`, `loja/forms.py::ItemForm.clean` |
 | RN06 | Retirada não paga taxa; entrega paga pela zona: R$ 6,00, R$ 8,00 ou R$ 10,00 | `loja/choices.py::TaxaEntrega`, `loja/choices.py::Zona.taxa`, `loja/regras.py::taxa_entrega` |
-| RN10 | Total = soma dos itens (preço × quantidade, ou preço × kg × quantidade) + taxa | `loja/regras.py::preco_item`, `loja/regras.py::total_encomenda`, `loja/models.py::Encomenda.total` |
-| — | Entrega exige zona e endereço; na retirada, os dois são apagados | `loja/forms.py::EncomendaForm.clean` |
+| RN10 | Total = soma dos itens pelo preço unitário gravado na encomenda (preço × quantidade, ou preço × kg × quantidade) + taxa; mudar o preço do produto não altera encomendas já feitas | `loja/models.py::ItemEncomenda.preco_unitario`, `loja/regras.py::preco_item`, `loja/regras.py::total_encomenda`, `loja/models.py::Encomenda.total` |
+| — | Na encomenda e no carrinho, entrega exige zona e endereço; o CEP opcional preenche o endereço; na retirada, CEP, zona e endereço são apagados e os campos de entrega ficam ocultos | `loja/forms.py::EncomendaForm`, `loja/formatos.py::formatar_cep`, `loja/views.py::CepView`, `static/js/cep.js`, `loja/templates/loja/encomenda.html`, `loja/templates/loja/carrinho.html` |
 | — | Quantidade de 1 a 50 por item | `loja/forms.py::ItemForm` |
 | — | Só produto disponível aparece no formulário e no cardápio | `loja/forms.py::ItemForm`, `cardapio/views.py::CardapioView` |
 

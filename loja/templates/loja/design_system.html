@@ -148,6 +148,7 @@
     <form class="form cartao" onsubmit="return false">
       <div class="campo"><label for="ex1">.campo com label</label><input id="ex1" placeholder="Digite aqui"><p class="ajuda">.ajuda · texto de apoio</p></div>
       <div class="campo"><label for="ex3">Telefone com máscara</label><input id="ex3" data-mascara="telefone" inputmode="tel" maxlength="15" placeholder="(11) 91234-5678"><p class="ajuda">data-mascara="telefone" · também cep, cpf e cnpj (static/js/mascaras.js)</p></div>
+      <div class="campo"><label for="ex-cep">CEP</label><input id="ex-cep" data-mascara="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000"><p class="ajuda">CEP com oito dígitos · no formulário de encomenda, preenche o endereço.</p></div>
       <div class="campo"><label for="ex2">Select</label><select id="ex2"><option>Opção 1</option></select></div>
       <button class="btn" type="button">Enviar</button>
     </form>

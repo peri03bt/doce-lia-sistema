@@ -1,12 +1,16 @@
 # Ajuda: ninguém
 """Testes da loja: páginas, encomenda (RN01, RN02, RN06), painel (RN09, RF10), login e logout. Só dados fictícios."""
+import json
 from datetime import date, timedelta
 from decimal import Decimal
+from io import BytesIO
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
@@ -26,6 +30,118 @@ Usuario = get_user_model()
 
 def mensagens(resposta):
     return [(m.tags, str(m)) for m in get_messages(resposta.wsgi_request)]
+
+
+class CepApiTest(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def resposta_json(self, dados):
+        return BytesIO(json.dumps(dados).encode("utf-8"))
+
+    def consultar(self, cep="00000-000"):
+        return self.client.get(reverse("cep", kwargs={"cep": cep}))
+
+    def test_busca_viacep_e_padroniza_os_campos(self):
+        dados = {
+            "cep": "00000-000",
+            "logradouro": "Rua Exemplo",
+            "bairro": "Centro",
+            "localidade": "Cidade Exemplo",
+            "uf": "SP",
+        }
+        with patch("loja.cep.urlopen", return_value=self.resposta_json(dados)) as abrir:
+            resposta = self.consultar()
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(
+            resposta.json(),
+            {"cep": "00000-000", "rua": "Rua Exemplo", "bairro": "Centro",
+             "cidade": "Cidade Exemplo", "uf": "SP"},
+        )
+        abrir.assert_called_once_with("https://viacep.com.br/ws/00000000/json/", timeout=3)
+
+    def test_erro_viacep_usa_brasilapi_com_o_mesmo_formato(self):
+        dados = {
+            "cep": "00000000",
+            "street": "Rua Exemplo",
+            "neighborhood": "Centro",
+            "city": "Cidade Exemplo",
+            "state": "SP",
+        }
+        with patch(
+            "loja.cep.urlopen",
+            side_effect=[self.resposta_json({"erro": True}), self.resposta_json(dados)],
+        ) as abrir:
+            resposta = self.consultar()
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(
+            resposta.json(),
+            {"cep": "00000-000", "rua": "Rua Exemplo", "bairro": "Centro",
+             "cidade": "Cidade Exemplo", "uf": "SP"},
+        )
+        self.assertEqual(abrir.call_count, 2)
+        self.assertEqual(abrir.call_args_list[1].args[0], "https://brasilapi.com.br/api/cep/v1/00000000")
+        self.assertEqual(abrir.call_args_list[1].kwargs["timeout"], 3)
+
+    def test_falha_de_rede_no_viacep_tambem_usa_brasilapi(self):
+        dados = {"street": "", "neighborhood": "", "city": "Cidade Exemplo", "state": "SP"}
+        with patch(
+            "loja.cep.urlopen",
+            side_effect=[URLError("sem conexão"), self.resposta_json(dados)],
+        ) as abrir:
+            resposta = self.consultar()
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(abrir.call_count, 2)
+
+    def test_cep_invalido_retorna_400_sem_chamar_api(self):
+        with patch("loja.cep.urlopen") as abrir:
+            resposta = self.consultar("123")
+
+        self.assertEqual(resposta.status_code, 400)
+        self.assertEqual(resposta.json(), {"erro": "CEP inválido"})
+        abrir.assert_not_called()
+
+    def test_cep_ausente_nas_duas_apis_retorna_404(self):
+        erro_brasilapi = HTTPError(
+            "https://brasilapi.com.br/api/cep/v1/00000000", 404, "Não encontrado", None, None
+        )
+        with patch(
+            "loja.cep.urlopen",
+            side_effect=[self.resposta_json({"erro": True}), erro_brasilapi],
+        ):
+            resposta = self.consultar()
+
+        self.assertEqual(resposta.status_code, 404)
+        self.assertEqual(resposta.json(), {"erro": "CEP não encontrado"})
+
+    def test_duas_apis_indisponiveis_retorna_503(self):
+        with patch("loja.cep.urlopen", side_effect=URLError("sem conexão")) as abrir:
+            resposta = self.consultar()
+
+        self.assertEqual(resposta.status_code, 503)
+        self.assertEqual(resposta.json(), {"erro": "Serviço de CEP indisponível"})
+        self.assertEqual(abrir.call_count, 2)
+
+    def test_consulta_valida_fica_em_cache_por_um_dia(self):
+        dados = {
+            "cep": "00000-000",
+            "logradouro": "Rua Exemplo",
+            "bairro": "Centro",
+            "localidade": "Cidade Exemplo",
+            "uf": "SP",
+        }
+        with patch("loja.cep.urlopen", return_value=self.resposta_json(dados)) as abrir:
+            with patch("loja.cep.cache.set", wraps=cache.set) as definir_cache:
+                primeira = self.consultar()
+                segunda = self.consultar()
+
+        self.assertEqual(primeira.json(), segunda.json())
+        abrir.assert_called_once()
+        self.assertEqual(definir_cache.call_args.kwargs["timeout"], 24 * 60 * 60)
 
 
 class PaginasTest(TestCase):
@@ -86,7 +202,9 @@ class MinhasEncomendasTest(TestCase):
         )
         Encomenda.objects.filter(pk=encomenda.pk).update(criada_em=data_criacao)
         encomenda.refresh_from_db()
-        encomenda.itens.create(produto=self.produto, quantidade=2)
+        encomenda.itens.create(
+            produto=self.produto, preco_unitario=self.produto.preco, quantidade=2
+        )
         return encomenda
 
     def test_exige_login(self):
@@ -138,11 +256,64 @@ class EncomendaTest(TestCase):
         self.assertIn(f"encomenda {encomenda.id} criada", logs.output[-1])
         self.assertNotIn("Cliente Teste", "\n".join(logs.output))
 
+    def test_preco_da_encomenda_fica_congelado_apos_alterar_produto(self):
+        self.client.post(reverse("encomenda"), self.dados())
+        encomenda = Encomenda.objects.get()
+        item = encomenda.itens.get()
+        Produto.objects.filter(pk=self.pote.pk).update(preco=Decimal("20.00"))
+        item.refresh_from_db()
+
+        self.assertEqual(item.preco_unitario, Decimal("12.00"))
+        self.assertEqual(item.subtotal(), Decimal("36.00"))
+        self.assertEqual(encomenda.total(), Decimal("36.00"))
+
+    def test_falha_ao_gravar_item_nao_deixa_encomenda_parcial(self):
+        with patch("loja.views.ItemEncomenda.objects.create", side_effect=RuntimeError("falha ao gravar")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(reverse("encomenda"), self.dados())
+
+        self.assertFalse(Encomenda.objects.exists())
+
     def test_encomenda_invalida_nao_grava_e_avisa(self):
         resposta = self.client.post(reverse("encomenda"), self.dados(nome=""))
         self.assertEqual(resposta.status_code, 200)
         self.assertFalse(Encomenda.objects.exists())
         self.assertIn(("erro", "A encomenda não foi enviada. Confira os campos marcados."), mensagens(resposta))
+
+    def test_cep_valido_e_normalizado_no_formulario_de_entrega(self):
+        form = EncomendaForm(self.dados(
+            forma=Forma.ENTREGA,
+            zona=Zona.ZONA_1,
+            endereco="Rua Exemplo, 100",
+            cep="00000000",
+        ))
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["cep"], "00000-000")
+
+    def test_cep_invalido_e_recusado_na_entrega(self):
+        form = EncomendaForm(self.dados(
+            forma=Forma.ENTREGA,
+            zona=Zona.ZONA_1,
+            endereco="Rua Exemplo, 100",
+            cep="00000abc",
+        ))
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("cep", form.errors)
+
+    def test_retirada_ignora_cep_e_limpa_campos_de_entrega(self):
+        form = EncomendaForm(self.dados(
+            forma=Forma.RETIRADA,
+            zona=Zona.ZONA_1,
+            endereco="Rua Exemplo, 100",
+            cep="123",
+        ))
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["cep"], "")
+        self.assertIsNone(form.cleaned_data["zona"])
+        self.assertEqual(form.cleaned_data["endereco"], "")
 
     def test_entrega_sem_zona_e_endereco_recusada(self):
         resposta = self.client.post(reverse("encomenda"), self.dados(forma=Forma.ENTREGA))
@@ -231,6 +402,18 @@ class FormulariosPadraoTest(TestCase):
     def test_telefone_sem_ddd_recusado(self):
         form = EncomendaForm({"nome": "Cliente Teste", "telefone": "91234-5678", "data_entrega": "2030-03-10", "forma": Forma.RETIRADA})
         self.assertIn("Informe o telefone com DDD, por exemplo (11) 91234-5678.", form.errors["telefone"])
+
+    def test_cep_tem_mascara_e_autocomplete_de_endereco(self):
+        campo = EncomendaForm().fields["cep"]
+        self.assertEqual(campo.widget.attrs["data-mascara"], "cep")
+        self.assertEqual(campo.widget.attrs["autocomplete"], "postal-code")
+        self.assertEqual(campo.widget.attrs["maxlength"], "9")
+
+    def test_formulario_de_encomenda_carrega_o_autopreenchimento(self):
+        resposta = self.client.get(reverse("encomenda"))
+        self.assertContains(resposta, 'name="cep"')
+        self.assertContains(resposta, "data-campo-entrega")
+        self.assertContains(resposta, "js/cep.js")
 
 
 class CookiesTest(TestCase):
@@ -351,6 +534,13 @@ class CarrinhoTest(TestCase):
         self.assertEqual(pagina.context["soma"], Decimal("78.00"))  # R$ 54,00 + R$ 24,00
         self.assertContains(pagina, "R$ 78,00")
 
+    def test_carrinho_carrega_formulario_de_cep(self):
+        self.adicionar(self.pote, 1)
+        pagina = self.client.get(reverse("carrinho"))
+        self.assertContains(pagina, 'data-formulario-encomenda')
+        self.assertContains(pagina, 'name="cep"')
+        self.assertContains(pagina, "js/cep.js")
+
     def test_quantidade_acima_de_50_fica_em_50_e_texto_nao_muda_nada(self):
         self.adicionar(self.pote, 80)
         self.assertEqual(self.sessao()[0]["qtd"], 50)
@@ -399,6 +589,18 @@ class CarrinhoTest(TestCase):
                          [("Bolo de pote", 6), ("Canjica", 3)])
         self.assertEqual(encomenda.total(), Decimal("78.00"))
         self.assertEqual(self.sessao(), [])  # sem o pop, o cliente compraria duas vezes
+
+    def test_preco_do_carrinho_fica_congelado_apos_alterar_produto(self):
+        self.adicionar(self.pote, 2)
+        self.finalizar(self.junho)
+        encomenda = Encomenda.objects.get()
+        item = encomenda.itens.get()
+        Produto.objects.filter(pk=self.pote.pk).update(preco=Decimal("20.00"))
+        item.refresh_from_db()
+
+        self.assertEqual(item.preco_unitario, Decimal("9.00"))
+        self.assertEqual(item.subtotal(), Decimal("18.00"))
+        self.assertEqual(encomenda.total(), Decimal("18.00"))
 
     def test_canjica_em_agosto_e_recusada_e_nada_grava(self):
         self.adicionar(self.canjica, 3)
@@ -486,7 +688,9 @@ class PainelTest(TestCase):
     def encomenda(self, nome="Cliente Teste", quantidade=1, dia=None, status=StatusEncomenda.RECEBIDA):
         nova = Encomenda.objects.create(nome=nome, telefone="(00) 00000-0000", data_entrega=dia or self.dia,
                                         forma=Forma.RETIRADA, status=status)
-        nova.itens.create(produto=self.pote, quantidade=quantidade)
+        nova.itens.create(
+            produto=self.pote, preco_unitario=self.pote.preco, quantidade=quantidade
+        )
         return nova
 
     def painel(self, dia=None):
