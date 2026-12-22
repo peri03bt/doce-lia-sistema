@@ -2,6 +2,7 @@
 """Views da loja, todas baseadas em classe (CBV): cada página escolhe a classe genérica do Django que já faz o trabalho."""
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -78,8 +79,13 @@ class EncomendaView(TemplateView):
         item_ok = item.is_valid()
         if form_ok and item_ok and data_aceita(form, item):
             ligar_ao_cliente(request, form)
-            nova = form.save()
-            ItemEncomenda.objects.create(encomenda=nova, **item.cleaned_data)
+            with transaction.atomic():
+                nova = form.save()
+                ItemEncomenda.objects.create(
+                    encomenda=nova,
+                    preco_unitario=item.cleaned_data["produto"].preco,
+                    **item.cleaned_data,
+                )
             guardar_na_sessao(request, nova)
             messages.success(request, f"Encomenda nº {nova.id} recebida! Obrigada, {nova.nome}.")
             resposta = redirect("encomenda_ok", id=nova.id)

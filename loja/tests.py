@@ -188,7 +188,9 @@ class MinhasEncomendasTest(TestCase):
         )
         Encomenda.objects.filter(pk=encomenda.pk).update(criada_em=data_criacao)
         encomenda.refresh_from_db()
-        encomenda.itens.create(produto=self.produto, quantidade=2)
+        encomenda.itens.create(
+            produto=self.produto, preco_unitario=self.produto.preco, quantidade=2
+        )
         return encomenda
 
     def test_exige_login(self):
@@ -236,6 +238,24 @@ class EncomendaTest(TestCase):
         self.assertRedirects(resposta, reverse("encomenda_ok", args=[encomenda.id]))
         self.assertEqual(encomenda.total(), Decimal("36.00"))
         self.assertIn(("sucesso", f"Encomenda nº {encomenda.id} recebida! Obrigada, Cliente Teste."), mensagens(resposta))
+
+    def test_preco_da_encomenda_fica_congelado_apos_alterar_produto(self):
+        self.client.post(reverse("encomenda"), self.dados())
+        encomenda = Encomenda.objects.get()
+        item = encomenda.itens.get()
+        Produto.objects.filter(pk=self.pote.pk).update(preco=Decimal("20.00"))
+        item.refresh_from_db()
+
+        self.assertEqual(item.preco_unitario, Decimal("12.00"))
+        self.assertEqual(item.subtotal(), Decimal("36.00"))
+        self.assertEqual(encomenda.total(), Decimal("36.00"))
+
+    def test_falha_ao_gravar_item_nao_deixa_encomenda_parcial(self):
+        with patch("loja.views.ItemEncomenda.objects.create", side_effect=RuntimeError("falha ao gravar")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(reverse("encomenda"), self.dados())
+
+        self.assertFalse(Encomenda.objects.exists())
 
     def test_encomenda_invalida_nao_grava_e_avisa(self):
         resposta = self.client.post(reverse("encomenda"), self.dados(nome=""))
@@ -553,6 +573,18 @@ class CarrinhoTest(TestCase):
         self.assertEqual(encomenda.total(), Decimal("78.00"))
         self.assertEqual(self.sessao(), [])  # sem o pop, o cliente compraria duas vezes
 
+    def test_preco_do_carrinho_fica_congelado_apos_alterar_produto(self):
+        self.adicionar(self.pote, 2)
+        self.finalizar(self.junho)
+        encomenda = Encomenda.objects.get()
+        item = encomenda.itens.get()
+        Produto.objects.filter(pk=self.pote.pk).update(preco=Decimal("20.00"))
+        item.refresh_from_db()
+
+        self.assertEqual(item.preco_unitario, Decimal("9.00"))
+        self.assertEqual(item.subtotal(), Decimal("18.00"))
+        self.assertEqual(encomenda.total(), Decimal("18.00"))
+
     def test_canjica_em_agosto_e_recusada_e_nada_grava(self):
         self.adicionar(self.canjica, 3)
         resposta = self.finalizar(self.agosto)
@@ -639,7 +671,9 @@ class PainelTest(TestCase):
     def encomenda(self, nome="Cliente Teste", quantidade=1, dia=None, status=StatusEncomenda.RECEBIDA):
         nova = Encomenda.objects.create(nome=nome, telefone="(00) 00000-0000", data_entrega=dia or self.dia,
                                         forma=Forma.RETIRADA, status=status)
-        nova.itens.create(produto=self.pote, quantidade=quantidade)
+        nova.itens.create(
+            produto=self.pote, preco_unitario=self.pote.preco, quantidade=quantidade
+        )
         return nova
 
     def painel(self, dia=None):

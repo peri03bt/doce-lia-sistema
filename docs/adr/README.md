@@ -12,3 +12,4 @@
 | [0008](0008-confirmacao-da-encomenda-so-para-quem-pode.md) | A confirmação da encomenda só abre para a equipe, o dono da conta ou quem a fez neste navegador (404 para o resto) | 2026-12-10 |
 | [0009](0009-deploy-no-azure-com-postgresql.md) | O site vai para o Azure App Service com PostgreSQL, e o SQLite continua no computador | 2026-12-14 |
 | [0010](0010-producao-no-azure-container-apps.md) | A produção roda no Azure Container Apps (imagem no `ghcr.io`, deploy a cada merge na `main`) enquanto o App Service não tem cota | 2026-12-21 |
+| [0011](0011-preco-unitario-gravado-na-encomenda.md) | Cada item guarda o preço unitário aplicado na encomenda | 2026-12-22 |
