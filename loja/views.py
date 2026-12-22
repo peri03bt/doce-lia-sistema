@@ -20,7 +20,8 @@ from .conferir import data_aceita, data_aceita_para_itens
 from .cookies import (COOKIE_AVISO, VALIDADE_AVISO, apagar_preferencias, encomenda_lembrada, item_lembrado,
                       lembrar_encomenda, lembrar_item)
 from .forms import AdicionarAoCarrinhoForm, DiaDoPainelForm, EncomendaForm, ItemForm
-from .models import Encomenda, ItemEncomenda
+from .models import (Encomenda, ItemEncomenda, produto_mais_pedido_no_dia,
+                     zona_mais_requisitada_no_dia)
 from .regras import total_do_dia
 
 
@@ -210,6 +211,8 @@ class PainelView(SoEquipeMixin, ListView):
         contexto["dia"] = self.dia
         contexto["form"] = DiaDoPainelForm(initial={"data": self.dia})
         contexto["total_do_dia"] = total_do_dia(self.object_list)  # RF10
+        contexto["produto_mais_pedido"] = produto_mais_pedido_no_dia(self.object_list)
+        contexto["zona_mais_requisitada"] = zona_mais_requisitada_no_dia(self.object_list)
         return contexto
 
 

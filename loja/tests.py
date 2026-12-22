@@ -171,6 +171,32 @@ class PaginasTest(TestCase):
         self.assertContains(resposta, "R$ 9,00")
         self.assertContains(resposta, "img/pote.svg")  # sem foto, mostra o desenho da categoria
 
+    def test_inicio_mostra_carrossel_com_navegacao_acessivel(self):
+        resposta = self.client.get(reverse("inicio"))
+
+        self.assertContains(resposta, 'aria-label="Destaques da Doce Lia"')
+        self.assertContains(resposta, 'aria-label="1 de 3: Doces de família"')
+        self.assertContains(resposta, 'href="#destaque-inicio-2"')
+        self.assertContains(resposta, "Um bolo especial para celebrar")
+        self.assertContains(resposta, "Foto ilustrativa")
+
+    def test_sobre_mostra_a_historia_e_links_principais(self):
+        resposta = self.client.get(reverse("sobre"))
+
+        self.assertContains(resposta, "Nossa história")
+        self.assertContains(resposta, "Uma receita de família virou uma tradição")
+        self.assertContains(resposta, "Quando chega o São João")
+        self.assertContains(resposta, reverse("encomenda"))
+        self.assertContains(resposta, reverse("cardapio"))
+
+    def test_cabecalho_mostra_logo_e_navegacao_destacada(self):
+        resposta = self.client.get(reverse("sobre"))
+
+        self.assertContains(resposta, 'class="topo"')
+        self.assertContains(resposta, 'class="logo"')
+        self.assertContains(resposta, 'aria-label="Menu principal"')
+        self.assertContains(resposta, 'img/logo.svg')
+
     def test_painel_exige_login(self):
         resposta = self.client.get(reverse("painel"))
         self.assertRedirects(resposta, f"{reverse('login')}?next={reverse('painel')}")
@@ -650,6 +676,50 @@ class PainelTest(TestCase):
         resposta = self.painel()
         self.assertContains(resposta, "Nenhuma encomenda para esse dia.")
         self.assertContains(resposta, "R$ 0,00")
+
+    def test_dashboard_mostra_produto_faturamento_e_zona_do_dia(self):
+        pote = self.encomenda("Primeira Cliente", quantidade=2)
+        pote.forma = Forma.ENTREGA
+        pote.zona = Zona.ZONA_2
+        pote.endereco = "Rua Exemplo, 100"
+        pote.save(update_fields=["forma", "zona", "endereco"])
+
+        segunda = self.encomenda("Segunda Cliente", quantidade=1)
+        segunda.forma = Forma.ENTREGA
+        segunda.zona = Zona.ZONA_2
+        segunda.endereco = "Rua Exemplo, 200"
+        segunda.save(update_fields=["forma", "zona", "endereco"])
+
+        self.client.force_login(self.dona)
+        resposta = self.painel()
+
+        self.assertEqual(resposta.context["produto_mais_pedido"]["quantidade"], 3)
+        self.assertEqual(resposta.context["zona_mais_requisitada"]["nome"], Zona.ZONA_2.label)
+        self.assertContains(resposta, "Produto mais pedido")
+        self.assertContains(resposta, "Faturamento")
+        self.assertContains(resposta, "Zona mais requisitada")
+        self.assertContains(resposta, "Histórico de Pedidos")
+        self.assertContains(resposta, 'class="painel-resumo"')
+        self.assertContains(resposta, "Abrir ou fechar resumo do dia")
+
+    def test_dashboard_nao_conta_canceladas_nos_indicadores(self):
+        ativa = self.encomenda("Cliente Ativo", quantidade=1)
+        ativa.forma = Forma.ENTREGA
+        ativa.zona = Zona.ZONA_1
+        ativa.endereco = "Rua Exemplo, 300"
+        ativa.save(update_fields=["forma", "zona", "endereco"])
+
+        cancelada = self.encomenda("Cliente Cancelado", quantidade=5, status=StatusEncomenda.CANCELADA)
+        cancelada.forma = Forma.ENTREGA
+        cancelada.zona = Zona.ZONA_3
+        cancelada.endereco = "Rua Exemplo, 400"
+        cancelada.save(update_fields=["forma", "zona", "endereco"])
+
+        self.client.force_login(self.dona)
+        resposta = self.painel()
+
+        self.assertEqual(resposta.context["produto_mais_pedido"]["quantidade"], 1)
+        self.assertEqual(resposta.context["zona_mais_requisitada"]["nome"], Zona.ZONA_1.label)
 
     def test_cliente_logado_nao_ve_o_painel(self):
         self.client.force_login(self.cliente)

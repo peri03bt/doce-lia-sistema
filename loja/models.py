@@ -63,3 +63,32 @@ def bolos_de_festa_no_dia(data):
     itens = ItemEncomenda.objects.filter(encomenda__data_entrega=data, produto__categoria=Categoria.FESTA)
     itens = itens.exclude(encomenda__status=StatusEncomenda.CANCELADA)
     return itens.aggregate(total=Sum("quantidade"))["total"] or 0
+
+
+def produto_mais_pedido_no_dia(encomendas):
+    """Retorna o produto com maior soma de unidades; canceladas não entram."""
+    totais = {}
+    for encomenda in encomendas:
+        if encomenda.status == StatusEncomenda.CANCELADA:
+            continue
+        for item in encomenda.itens.all():
+            totais[item.produto.nome] = totais.get(item.produto.nome, 0) + item.quantidade
+    if not totais:
+        return None
+    nome = sorted(totais, key=lambda produto: (-totais[produto], produto))[0]
+    return {"nome": nome, "quantidade": totais[nome]}
+
+
+def zona_mais_requisitada_no_dia(encomendas):
+    """Retorna a zona de entrega com mais encomendas; canceladas não entram."""
+    totais = {}
+    for encomenda in encomendas:
+        if (encomenda.status != StatusEncomenda.CANCELADA
+                and encomenda.forma == Forma.ENTREGA
+                and encomenda.zona is not None):
+            totais[encomenda.zona] = totais.get(encomenda.zona, 0) + 1
+    if not totais:
+        return None
+    numero = max(totais, key=lambda zona: (totais[zona], -zona))
+    zona = Zona(numero)
+    return {"nome": zona.label, "total": totais[numero]}

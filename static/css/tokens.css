@@ -17,8 +17,8 @@
   --cor-erro: #A43F32;             /* vermelho tijolo */
 
   /* tipografia */
-  --fonte-titulo: "Fraunces", Georgia, "Times New Roman", serif;
-  --fonte-texto: "Nunito", "Segoe UI", Arial, sans-serif;
+  --fonte-titulo: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --fonte-texto: "Manrope", "Segoe UI", Arial, sans-serif;
   --texto-p: 0.9rem;
   --texto-m: 1rem;
   --texto-g: 1.25rem;

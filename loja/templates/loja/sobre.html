@@ -5,56 +5,82 @@
 {% block titulo %}Sobre · Doce Lia{% endblock %}
 
 {% block conteudo %}
-<section class="sobre-hero" aria-labelledby="sobre-titulo">
-  <div class="container sobre-hero__layout">
-    <div class="sobre-hero__conteudo">
-      <p class="sobre-hero__etiqueta">Nossa história</p>
-      <h1 id="sobre-titulo">Doces de família, feitos com carinho</h1>
-      <p class="sobre-hero__texto">
-        A Dona Lia faz bolos e doces caseiros há 15 anos, com receitas de família.
-        Começou vendendo bolo de pote para os vizinhos e hoje atende festas e encomendas na cidade.
-      </p>
-      <div class="sobre-hero__acoes">
-        <a class="btn" href="{% url 'encomenda' %}">Fazer uma encomenda</a>
-        <a class="btn btn--secundario" href="{% url 'cardapio' %}">Conhecer o cardápio</a>
+<section class="sobre">
+  <div class="container">
+    <div class="sobre__hero">
+      <div class="sobre__conteudo">
+        <span class="sobre__sobretitulo">Nossa história</span>
+        <h1>Doce Lia: carinho que começou perto de casa</h1>
+        <p class="sobre__texto">Há 15 anos, a Dona Lia transforma receitas de família em bolos e doces caseiros feitos com tempo, cuidado e ingredientes simples.</p>
+        <div class="sobre__acoes">
+          <a class="btn" href="{% url 'encomenda' %}">Fazer uma encomenda</a>
+          <a class="btn btn--secundario" href="{% url 'cardapio' %}">Conhecer os doces</a>
+        </div>
       </div>
+      <figure class="sobre__foto">
+        <img src="{% static 'img/fotos-produtos/bolo-de-pote.jpg' %}"
+             alt="Bolo de pote artesanal servido em um pote, foto ilustrativa" fetchpriority="high">
+        <figcaption class="sobre__legenda selo">Feito em pequenas quantidades</figcaption>
+      </figure>
     </div>
-
-    <figure class="sobre-hero__foto">
-      <img src="{% static 'img/fotos-produtos/bolo-de-pote-de-ninho-com-morango.jpg' %}"
-           alt="Bolos de pote com morango, foto ilustrativa" fetchpriority="high">
-      <figcaption class="hero__legenda selo">Foto ilustrativa</figcaption>
-    </figure>
   </div>
 </section>
 
-<section class="secao sobre-historia" aria-labelledby="sobre-historia-titulo">
+<section class="secao sobre__historia">
   <div class="container">
-    <header class="sobre-historia__cabecalho">
-      <p class="sobre-historia__etiqueta">O que faz parte da nossa história</p>
-      <h2 id="sobre-historia-titulo">Um carinho em cada detalhe</h2>
-      <p>Tradição de família, preparo cuidadoso e sabores que acompanham cada ocasião.</p>
-    </header>
-
-    <div class="grade sobre-historia__cartoes">
-      <article class="cartao sobre-historia__cartao">
-        <span class="sobre-historia__numero" aria-hidden="true">01</span>
-        <h3>Receitas de família</h3>
-        <p>A história começou com bolos de pote feitos para os vizinhos e cresceu com encomendas para festas.</p>
+    <div class="sobre__cabecalho">
+      <span class="sobre__sobretitulo">Como tudo começou</span>
+      <h2>Uma receita de família virou uma tradição</h2>
+    </div>
+    <div class="sobre__grade">
+      <article class="sobre__cartao">
+        <span class="sobre__numero" aria-hidden="true">15</span>
+        <h3>Anos de receitas</h3>
+        <p>Começou com bolos de pote vendidos para os vizinhos e ganhou novos sabores ao longo dos anos.</p>
       </article>
-      <article class="cartao sobre-historia__cartao">
-        <span class="sobre-historia__numero" aria-hidden="true">02</span>
-        <h3>Feitos no dia</h3>
-        <p>Bolos e doces preparados no dia, em pequenas quantidades.</p>
+      <article class="sobre__cartao">
+        <svg class="sobre__icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 20h16M6 20V9l6-5 6 5v11M9 20v-6h6v6"/>
+        </svg>
+        <h3>Da cozinha para a sua mesa</h3>
+        <p>Hoje, a Doce Lia prepara bolos de pote e bolos de festa para celebrar momentos especiais.</p>
       </article>
-      <article class="cartao sobre-historia__cartao">
-        <span class="sobre-historia__numero" aria-hidden="true">03</span>
-        <h3>Sabores de São João</h3>
-        <p>Em maio e junho, a cozinha ganha bolo de milho, canjica e pé de moleque.</p>
+      <article class="sobre__cartao sobre__cartao--destaque">
+        <svg class="sobre__icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21s-7-4.6-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.4-7 11-7 11Z"/>
+        </svg>
+        <h3>Feito com cuidado</h3>
+        <p>Os pedidos são preparados no dia, em pequenas quantidades, para chegar fresquinhos a você.</p>
       </article>
     </div>
+  </div>
+</section>
 
-    <p class="sobre-historia__nota">A Doce Lia e sua história são fictícias, criadas para o curso Programador Web do Senac.</p>
+<section class="sobre__temporada" aria-labelledby="sobre-sao-joao">
+  <div class="container sobre__temporada-layout">
+    <div class="sobre__temporada-imagem">
+      <img src="{% static 'img/fotos-produtos/canjica.jpg' %}"
+           alt="Canjica cremosa, foto ilustrativa" loading="lazy" decoding="async">
+    </div>
+    <div class="sobre__temporada-conteudo">
+      <span class="sobre__sobretitulo sobre__sobretitulo--claro">Sabores da tradição</span>
+      <h2 id="sobre-sao-joao">Quando chega o São João</h2>
+      <p>Na festa junina, a cozinha ganha ainda mais sabor com bolo de milho, canjica e pé de moleque.</p>
+      <a class="btn btn--destaque" href="{% url 'cardapio' %}?categoria=sao_joao">Ver doces de São João</a>
+    </div>
+  </div>
+</section>
+
+<section class="secao sobre__convite">
+  <div class="container">
+    <div class="sobre__convite-cartao">
+      <div>
+        <span class="sobre__sobretitulo">Vamos adoçar o seu dia?</span>
+        <h2>Escolha o doce que combina com o seu momento</h2>
+      </div>
+      <a class="btn" href="{% url 'encomenda' %}">Fazer uma encomenda</a>
+    </div>
+    <p class="sobre__nota suave">Dados fictícios, criados para o curso Programador Web do Senac.</p>
   </div>
 </section>
 {% endblock %}

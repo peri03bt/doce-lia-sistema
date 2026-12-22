@@ -62,6 +62,7 @@ class CardapioTest(TestCase):
         self.assertContains(resposta, "Salgado")
         self.assertContains(resposta, "img/salgado.svg")
 
+
     def test_json_traz_todos_os_produtos(self):
         dados = self.client.get(reverse("api_todos_produtos")).json()
         self.assertEqual(dados["qtd_produtos"], 3)
@@ -142,6 +143,14 @@ class ImagemDoProdutoTest(TestCase):
             resposta = self.client.post(reverse("admin:cardapio_produto_change", args=[produto.pk]), dados)
         self.assertEqual(resposta.status_code, 302)
         self.assertFalse(self.existe(antiga))
+
+    def test_cardapio_prioriza_a_foto_enviada(self):
+        produto = self.novo_produto()
+        resposta = self.client.get(reverse("cardapio"))
+
+        self.assertContains(resposta, produto.imagem.url)
+        self.assertNotContains(resposta, "img/fotos-produtos/")
+        self.assertNotContains(resposta, "Foto ilustrativa")
 
     def test_comando_lista_e_apaga_as_orfas(self):
         produto = self.novo_produto()

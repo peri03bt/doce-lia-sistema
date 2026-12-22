@@ -59,7 +59,12 @@ class Produto(models.Model):
         return identificador if identificador in FOTOS_PRODUTOS else ""
 
     def ilustracao(self):
-        """Desenho da categoria em static/img/, para o produto que ainda não tem foto."""
+        """Desenho genérico da categoria, usado quando não há ilustração específica."""
         return f"img/{self.categoria}.svg"
+
+    def foto_id(self):
+        """Identificador da foto ilustrativa, quando existe no catálogo estático."""
+        identificador = slugify(self.nome)
+        return identificador if identificador in FOTOS_PRODUTOS else ""
 
 # Create your models here

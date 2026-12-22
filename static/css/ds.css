@@ -40,14 +40,15 @@ img { max-width: 100%; display: block; }
 .suave { color: var(--cor-texto-suave); }
 
 /* ---------- 4. Navbar e rodapé ---------- */
-.topo { background: var(--cor-principal); }
-.topo .container { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); padding-top: var(--esp-3); padding-bottom: var(--esp-3); }
-.logo { display: flex; align-items: center; gap: var(--esp-2); color: #fff; text-decoration: none; font-family: var(--fonte-titulo); font-size: 1.5rem; font-weight: 700; }
-.logo__monograma { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: var(--raio-pilula);
-  background: var(--cor-destaque); color: var(--cor-principal-escura); font-family: "Bodoni Moda", Georgia, "Times New Roman", serif; font-size: var(--titulo-m); font-weight: 600; line-height: 1; }
-.menu { display: flex; align-items: center; gap: var(--esp-4); list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
-.menu a, .menu button.link { color: #fff; text-decoration: none; font-weight: 700; background: none; border: 0; font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
-.menu a:hover, .menu a.ativo, .menu button.link:hover { color: var(--cor-destaque); }
+.topo { background: var(--cor-principal-escura); border-bottom: 3px solid var(--cor-destaque); box-shadow: 0 4px 18px rgba(56, 45, 38, 0.14); }
+.topo .container { display: flex; min-height: 78px; align-items: center; justify-content: space-between; gap: var(--esp-6); padding-top: var(--esp-2); padding-bottom: var(--esp-2); }
+.logo { display: flex; align-items: center; gap: var(--esp-3); color: var(--cor-superficie); text-decoration: none; font-family: var(--fonte-titulo); font-size: 2rem; line-height: 1; font-weight: 700; letter-spacing: .01em; }
+.logo img { width: 48px; height: 48px; flex: 0 0 48px; border-radius: var(--raio-pilula); background: var(--cor-destaque); box-shadow: 0 0 0 3px rgba(255, 252, 245, .14); }
+.menu { display: flex; align-items: center; gap: var(--esp-2); list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+.menu a, .menu button.link { position: relative; display: block; color: var(--cor-superficie); text-decoration: none; font-family: var(--fonte-texto); font-size: var(--texto-p); font-weight: 800; background: none; border: 0; cursor: pointer; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-pilula); transition: background .15s, color .15s; }
+.menu a:hover, .menu button.link:hover { background: rgba(255, 252, 245, .1); color: var(--cor-destaque); }
+.menu a.ativo { background: var(--cor-destaque); color: var(--cor-principal-escura); box-shadow: 0 2px 8px rgba(56, 45, 38, .12); }
+.menu a:focus-visible, .menu button.link:focus-visible, .logo:focus-visible { outline: 3px solid var(--cor-destaque); outline-offset: 3px; }
 .rodape { background: var(--cor-texto); color: #fff; padding: var(--esp-8) 0; font-size: var(--texto-p); }
 .rodape a { color: var(--cor-destaque); }
 .rodape .container { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--esp-4); }
@@ -181,7 +182,13 @@ img { max-width: 100%; display: block; }
 /* ---------- 6. Celular ---------- */
 @media (max-width: 720px) {
   :root { --titulo-g: 2rem; --titulo-m: 1.5rem; }
-  .topo .container { flex-direction: column; }
+  .topo .container { min-height: 0; align-items: center; flex-direction: column; gap: var(--esp-2); padding-top: var(--esp-3); padding-bottom: var(--esp-3); }
+  .logo { font-size: 1.75rem; }
+  .logo img { width: 44px; height: 44px; flex-basis: 44px; }
+  .topo nav { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .topo nav::-webkit-scrollbar { display: none; }
+  .menu { width: max-content; min-width: 100%; justify-content: center; flex-wrap: nowrap; gap: var(--esp-1); }
+  .menu a, .menu button.link { padding: var(--esp-2); white-space: nowrap; font-size: 0.82rem; }
   .hero--carrossel .container { padding-top: var(--esp-6); padding-bottom: var(--esp-6); }
   .hero__item { grid-template-columns: minmax(0, 1fr); gap: var(--esp-6); min-height: 0; padding: var(--esp-6); }
   .hero__foto { aspect-ratio: 16 / 10; }
