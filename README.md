@@ -167,6 +167,7 @@ doce-lia-sistema/
 │   ├── models.py          ← Encomenda e ItemEncomenda
 │   ├── choices.py         ← forma, zona, taxa, status e tamanho do bolo
 │   ├── cep.py             ← consulta de CEP pelo ViaCEP, fallback BrasilAPI e cache
+│   ├── feriados.py        ← feriados nacionais pela BrasilAPI, com cache de 30 dias
 │   ├── regras.py · conferir.py  ← as regras de negócio
 │   ├── acesso.py          ← quem pode ver uma encomenda
 │   ├── forms.py · formatos.py   ← formulários e a conferência do telefone

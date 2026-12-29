@@ -1,0 +1,239 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 6fd2f51..234e0a1 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -33,7 +33,7 @@ Lista comentada de todos os comandos: `COMANDOS-DJANGO.md`.
+ | `README.md` | subir o projeto do zero | instalação, páginas, pastas, caminho de cada pedido |
+ | `COMANDOS-DJANGO.md` | não lembrar o que um comando faz | terminal, venv, pip, manage.py |
+ | `BUGS_E_MELHORIAS.md` | antes de corrigir um bug ou escolher a próxima melhoria | bugs conhecidos por gravidade e sugestões de backend e frontend, com arquivo e símbolo |
+-| `docs/regras-de-negocio.md` | antes de mexer em encomenda, data, taxa, tamanho ou status | RN01 a RN10, RF10, acesso e conta do cliente, e onde cada regra vive no código |
++| `docs/regras-de-negocio.md` | antes de mexer em encomenda, data, taxa, tamanho ou status | RN01 a RN11, RF10, acesso e conta do cliente, e onde cada regra vive no código |
+ | `docs/deploy-e-ambientes.md` | antes de mexer em `settings.py`, variável de ambiente ou publicar no Azure | desenvolvimento x produção, cada variável, peças de produção, conferência antes de publicar |
+ | `docs/adr/README.md` | antes de reverter uma decisão que parece estranha | opções em `choices.py`, mensagens por toast, views em classe, máscara e placeholder com CEP automático, imagem antiga apagada, modal com popover sem JavaScript, usuário customizado (`contas.Usuario`), painel só para equipe, confirmação da encomenda protegida e deploy no Azure com PostgreSQL |
+ | `.claude/skills/limpar-codigo-morto/` (`/limpar-codigo-morto`) | antes de apagar código, template, CSS ou pacote que parece sem uso | levantamento por script, auditoria pelo agent `auditor-de-codigo-morto`, limpeza por lote aprovado |
+@@ -52,6 +52,7 @@ loja/         encomenda e páginas da loja
+   acesso.py     quem pode ver uma encomenda (equipe, dono da conta, quem a fez nesta sessão); página que mostra encomenda usa pode_ver_encomenda
+   models.py     Encomenda (FK usuario opcional, SET_NULL), ItemEncomenda (FK Produto com PROTECT), bolos_de_festa_no_dia
+   forms.py      EncomendaForm (ModelForm) e ItemForm (Form), com placeholder e máscara nos widgets
++  feriados.py   feriados nacionais pela BrasilAPI (RN11); API fora do ar não bloqueia
+   formatos.py   conferência no servidor dos campos com máscara (formatar_telefone, formatar_cep)
+   carrinho.py   Carrinho na sessão (só id e quantidade; bolo de festa não entra) e finalizar com transaction.atomic
+   context_processors.py  carrinho (itens, soma, quantidade) em toda página, para o botão flutuante
+diff --git a/README.md b/README.md
+index cac6c14..cb34283 100644
+--- a/README.md
++++ b/README.md
+@@ -167,6 +167,7 @@ doce-lia-sistema/
+ │   ├── models.py          ← Encomenda e ItemEncomenda
+ │   ├── choices.py         ← forma, zona, taxa, status e tamanho do bolo
+ │   ├── cep.py             ← consulta de CEP pelo ViaCEP, fallback BrasilAPI e cache
++│   ├── feriados.py        ← feriados nacionais pela BrasilAPI, com cache de 30 dias
+ │   ├── regras.py · conferir.py  ← as regras de negócio
+ │   ├── acesso.py          ← quem pode ver uma encomenda
+ │   ├── forms.py · formatos.py   ← formulários e a conferência do telefone
+diff --git a/config/settings.py b/config/settings.py
+index 65979d3..eadc6c9 100644
+--- a/config/settings.py
++++ b/config/settings.py
+@@ -226,3 +226,6 @@ MESSAGE_TAGS = {
+ # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
+ 
+ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
++
++# Testes sem depender de API externa (config/test_runner.py)
++TEST_RUNNER = "config.test_runner.SemFeriadosRunner"
+diff --git a/config/test_runner.py b/config/test_runner.py
+new file mode 100644
+index 0000000..ad49ad0
+--- /dev/null
++++ b/config/test_runner.py
+@@ -0,0 +1,13 @@
++"""Executor dos testes: nenhum teste depende da BrasilAPI estar no ar."""
++from io import BytesIO
++from unittest.mock import patch
++
++from django.test.runner import DiscoverRunner
++
++
++class SemFeriadosRunner(DiscoverRunner):
++    """Por padrão a API de feriados responde uma lista vazia. O teste que precisa de feriado troca a resposta."""
++
++    def run_tests(self, *args, **kwargs):
++        with patch("loja.feriados.urlopen", side_effect=lambda *a, **k: BytesIO(b"[]")):
++            return super().run_tests(*args, **kwargs)
+diff --git a/docs/regras-de-negocio.md b/docs/regras-de-negocio.md
+index 8e28dd4..0ffa075 100644
+--- a/docs/regras-de-negocio.md
++++ b/docs/regras-de-negocio.md
+@@ -12,8 +12,9 @@ Regras do kit da Doce Lia (loja fictícia de doces). Cada regra cita onde vive n
+ | RN07 | Bolo de festa pede 3 dias de antecedência; em maio e junho, 5 | `loja/regras.py::dias_minimos` |
+ | RN03 | Doce de São João só é entregue em maio ou junho | `loja/regras.py::epoca_sao_joao`, `loja/conferir.py::erros_de_data` (usa `Produto.so_sao_joao`) |
+ | RN02 | No máximo 6 bolos de festa por data de entrega; encomenda cancelada não conta | `loja/regras.py::LIMITE_FESTA_POR_DIA`, `loja/regras.py::cabe_no_dia`, `loja/models.py::bolos_de_festa_no_dia` |
++| RN11 | Não há entrega nem retirada em feriado nacional, inclusive Carnaval e Corpus Christi (lista da BrasilAPI, guardada por 30 dias). Se a API estiver fora do ar, a data passa e a falha vai para o log | `loja/feriados.py::feriados_do_ano`, `loja/conferir.py::erro_de_feriado` |
+ 
+-As quatro são conferidas juntas em `loja/conferir.py::data_aceita`, que marca o erro no campo da data do formulário.
++Essas regras são conferidas juntas em `loja/conferir.py::data_aceita`, que marca o erro no campo da data do formulário.
+ 
+ ## Encomenda: item e valores
+ 
+diff --git a/loja/conferir.py b/loja/conferir.py
+index 6bb0e6c..bb71e41 100644
+--- a/loja/conferir.py
++++ b/loja/conferir.py
+@@ -8,6 +8,7 @@ from datetime import date
+ 
+ from cardapio.choices import Categoria
+ 
++from .feriados import feriados_do_ano
+ from .models import bolos_de_festa_no_dia
+ from .regras import LIMITE_FESTA_POR_DIA, cabe_no_dia, data_valida, dias_minimos, epoca_sao_joao
+ 
+@@ -27,6 +28,14 @@ def erros_de_data(produto, data_entrega, quantidade, hoje=None):
+     return erros
+ 
+ 
++def erro_de_feriado(data_entrega):
++    """RN11: não há entrega nem retirada em feriado nacional. Devolve a mensagem ou None."""
++    nome = feriados_do_ano(data_entrega.year).get(data_entrega)
++    if nome:
++        return f"Não entregamos em feriados ({nome}). Escolha outro dia."
++    return None
++
++
+ def data_aceita_para_itens(form, itens):
+     """Confere a data contra cada item (produto e quantidade) e marca os erros no campo da data.
+ 
+@@ -36,6 +45,9 @@ def data_aceita_para_itens(form, itens):
+     erros = []
+     for produto, quantidade in itens:
+         erros += erros_de_data(produto, data_entrega, quantidade)
++    feriado = erro_de_feriado(data_entrega)  # fora do laço: o aviso é um só, não um por item
++    if feriado:
++        erros.append(feriado)
+     for erro in erros:
+         form.add_error("data_entrega", erro)
+     return not erros
+diff --git a/loja/feriados.py b/loja/feriados.py
+new file mode 100644
+index 0000000..5acce8d
+--- /dev/null
++++ b/loja/feriados.py
+@@ -0,0 +1,32 @@
++"""Feriados nacionais pela BrasilAPI. Se a API falhar, a encomenda segue: melhor conferir depois que perder a venda."""
++import json
++import logging
++from datetime import date
++from http.client import HTTPException
++from urllib.request import urlopen
++
++from django.core.cache import cache
++
++URL = "https://brasilapi.com.br/api/feriados/v1/{ano}"
++TIMEOUT_SEGUNDOS = 3
++CACHE_TTL_SEGUNDOS = 30 * 24 * 60 * 60
++
++logger = logging.getLogger(__name__)
++
++
++def feriados_do_ano(ano):
++    """Devolve {data: nome}. API fora do ar ou resposta estranha: devolve vazio, registra no log e não guarda no cache."""
++    chave_cache = f"loja:feriados:{ano}"
++    feriados = cache.get(chave_cache)
++    if feriados is not None:
++        return feriados
++
++    try:
++        with urlopen(URL.format(ano=ano), timeout=TIMEOUT_SEGUNDOS) as resposta:
++            feriados = {date.fromisoformat(item["date"]): str(item["name"]) for item in json.load(resposta)}
++    except (OSError, HTTPException, ValueError, KeyError, TypeError) as erro:
++        logger.warning("Feriados de %s não conferidos: %r", ano, erro)
++        return {}
++
++    cache.set(chave_cache, feriados, timeout=CACHE_TTL_SEGUNDOS)
++    return feriados
+diff --git a/loja/tests.py b/loja/tests.py
+index f4e8ae2..f3e839a 100644
+--- a/loja/tests.py
++++ b/loja/tests.py
+@@ -22,6 +22,7 @@ from contas.forms import CadastroForm
+ 
+ from .choices import Forma, StatusEncomenda, Zona
+ from .cookies import PREFERENCIAS
++from .feriados import feriados_do_ano
+ from .forms import AdicionarAoCarrinhoForm, DiaDoPainelForm, EncomendaForm, ItemForm
+ from .models import Encomenda
+ from .regras import status_permitidos, total_do_dia
+@@ -943,3 +944,73 @@ class ConfirmacaoProtegidaTest(TestCase):
+         dados = {k: v for k, v in self.dados().items() if k not in ("produto", "sabor", "quantidade")}
+         resposta = self.client.post(reverse("carrinho"), dados)
+         self.assertRedirects(resposta, reverse("encomenda_ok", args=[Encomenda.objects.get().id]))
++
++
++class FeriadoTest(TestCase):
++    AVISO = "Não entregamos em feriados (Natal). Escolha outro dia."
++
++    @classmethod
++    def setUpTestData(cls):
++        cls.pote = Produto.objects.create(nome="Brigadeiro de pote", categoria=Categoria.POTE, preco=Decimal("12.00"))
++        cls.natal = date(date.today().year + 1, 12, 25)
++
++    def setUp(self):
++        cache.clear()
++        self.addCleanup(cache.clear)
++
++    def api(self, **kwargs):
++        if not kwargs:
++            corpo = json.dumps([{"date": self.natal.isoformat(), "name": "Natal", "type": "national"}]).encode()
++            kwargs = {"side_effect": lambda *a, **k: BytesIO(corpo)}
++        return patch("loja.feriados.urlopen", **kwargs)
++
++    def dados(self, data):
++        return {"nome": "Cliente Teste", "telefone": "00000000000", "data_entrega": data.isoformat(),
++                "forma": Forma.RETIRADA, "produto": self.pote.id, "sabor": "Chocolate", "quantidade": 1}
++
++    def test_encomenda_em_feriado_e_recusada(self):
++        with self.api():
++            resposta = self.client.post(reverse("encomenda"), self.dados(self.natal))
++        self.assertEqual(resposta.context["form"].errors["data_entrega"], [self.AVISO])
++        self.assertFalse(Encomenda.objects.exists())
++
++    def test_carrinho_em_feriado_e_recusado(self):
++        self.client.post(reverse("carrinho_adicionar", args=[self.pote.id]), {"quantidade": 2})
++        with self.api():
++            resposta = self.client.post(reverse("carrinho"), self.dados(self.natal))
++        self.assertEqual(resposta.context["form"].errors["data_entrega"], [self.AVISO])
++        self.assertFalse(Encomenda.objects.exists())
++
++    def test_carnaval_e_corpus_christi_tambem_bloqueiam(self):
++        for nome in ("Carnaval", "Corpus Christi"):
++            with self.subTest(nome=nome):
++                cache.clear()
++                data = date.today() + timedelta(days=30)
++                corpo = json.dumps([{"date": data.isoformat(), "name": nome, "type": "national"}]).encode()
++                with self.api(return_value=BytesIO(corpo)):
++                    resposta = self.client.post(reverse("encomenda"), self.dados(data))
++                self.assertEqual(resposta.context["form"].errors["data_entrega"],
++                                 [f"Não entregamos em feriados ({nome}). Escolha outro dia."])
++
++    def test_dia_comum_passa(self):
++        with self.api():
++            self.client.post(reverse("encomenda"), self.dados(self.natal + timedelta(days=1)))
++        self.assertEqual(Encomenda.objects.count(), 1)
++
++    def test_resposta_fica_no_cache_por_30_dias(self):
++        with self.api() as abrir, patch("loja.feriados.cache.set", wraps=cache.set) as guardar:
++            feriados_do_ano(self.natal.year)
++            feriados_do_ano(self.natal.year)
++        abrir.assert_called_once_with(f"https://brasilapi.com.br/api/feriados/v1/{self.natal.year}", timeout=3)
++        self.assertEqual(guardar.call_args.kwargs["timeout"], 30 * 24 * 60 * 60)
++
++    def test_api_fora_do_ar_nao_bloqueia_e_registra_no_log(self):
++        with self.api(side_effect=URLError("sem conexão")), self.assertLogs("loja.feriados", "WARNING"):
++            self.client.post(reverse("encomenda"), self.dados(self.natal))
++        self.assertEqual(Encomenda.objects.count(), 1)
++
++    def test_resposta_estranha_nao_bloqueia(self):
++        for corpo in (b"<html>", b'{"message": "erro"}', b"null"):
++            with self.subTest(corpo=corpo), self.api(return_value=BytesIO(corpo)), self.assertLogs("loja.feriados", "WARNING"):
++                self.assertEqual(feriados_do_ano(self.natal.year), {})
++

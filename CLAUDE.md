@@ -33,7 +33,7 @@ Lista comentada de todos os comandos: `COMANDOS-DJANGO.md`.
 | `README.md` | subir o projeto do zero | instalação, páginas, pastas, caminho de cada pedido |
 | `COMANDOS-DJANGO.md` | não lembrar o que um comando faz | terminal, venv, pip, manage.py |
 | `BUGS_E_MELHORIAS.md` | antes de corrigir um bug ou escolher a próxima melhoria | bugs conhecidos por gravidade e sugestões de backend e frontend, com arquivo e símbolo |
-| `docs/regras-de-negocio.md` | antes de mexer em encomenda, data, taxa, tamanho ou status | RN01 a RN10, RF10, acesso e conta do cliente, e onde cada regra vive no código |
+| `docs/regras-de-negocio.md` | antes de mexer em encomenda, data, taxa, tamanho ou status | RN01 a RN11, RF10, acesso e conta do cliente, e onde cada regra vive no código |
 | `docs/deploy-e-ambientes.md` | antes de mexer em `settings.py`, variável de ambiente ou publicar no Azure | desenvolvimento x produção, cada variável, peças de produção, conferência antes de publicar |
 | `docs/adr/README.md` | antes de reverter uma decisão que parece estranha | opções em `choices.py`, mensagens por toast, views em classe, máscara e placeholder com CEP automático, imagem antiga apagada, modal com popover sem JavaScript, usuário customizado (`contas.Usuario`), painel só para equipe, confirmação da encomenda protegida e deploy no Azure com PostgreSQL |
 | `.claude/skills/limpar-codigo-morto/` (`/limpar-codigo-morto`) | antes de apagar código, template, CSS ou pacote que parece sem uso | levantamento por script, auditoria pelo agent `auditor-de-codigo-morto`, limpeza por lote aprovado |
@@ -52,6 +52,7 @@ loja/         encomenda e páginas da loja
   acesso.py     quem pode ver uma encomenda (equipe, dono da conta, quem a fez nesta sessão); página que mostra encomenda usa pode_ver_encomenda
   models.py     Encomenda (FK usuario opcional, SET_NULL), ItemEncomenda (FK Produto com PROTECT), bolos_de_festa_no_dia
   forms.py      EncomendaForm (ModelForm) e ItemForm (Form), com placeholder e máscara nos widgets
+  feriados.py   feriados nacionais pela BrasilAPI (RN11); API fora do ar não bloqueia
   formatos.py   conferência no servidor dos campos com máscara (formatar_telefone, formatar_cep)
   carrinho.py   Carrinho na sessão (só id e quantidade; bolo de festa não entra) e finalizar com transaction.atomic
   context_processors.py  carrinho (itens, soma, quantidade) em toda página, para o botão flutuante

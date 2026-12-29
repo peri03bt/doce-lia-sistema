@@ -22,6 +22,7 @@ from contas.forms import CadastroForm
 
 from .choices import Forma, StatusEncomenda, Zona
 from .cookies import PREFERENCIAS
+from .feriados import feriados_do_ano
 from .forms import AdicionarAoCarrinhoForm, DiaDoPainelForm, EncomendaForm, ItemForm
 from .models import Encomenda
 from .regras import status_permitidos, total_do_dia
@@ -943,3 +944,73 @@ class ConfirmacaoProtegidaTest(TestCase):
         dados = {k: v for k, v in self.dados().items() if k not in ("produto", "sabor", "quantidade")}
         resposta = self.client.post(reverse("carrinho"), dados)
         self.assertRedirects(resposta, reverse("encomenda_ok", args=[Encomenda.objects.get().id]))
+
+
+class FeriadoTest(TestCase):
+    AVISO = "Não entregamos em feriados (Natal). Escolha outro dia."
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.pote = Produto.objects.create(nome="Brigadeiro de pote", categoria=Categoria.POTE, preco=Decimal("12.00"))
+        cls.natal = date(date.today().year + 1, 12, 25)
+
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def api(self, **kwargs):
+        if not kwargs:
+            corpo = json.dumps([{"date": self.natal.isoformat(), "name": "Natal", "type": "national"}]).encode()
+            kwargs = {"side_effect": lambda *a, **k: BytesIO(corpo)}
+        return patch("loja.feriados.urlopen", **kwargs)
+
+    def dados(self, data):
+        return {"nome": "Cliente Teste", "telefone": "00000000000", "data_entrega": data.isoformat(),
+                "forma": Forma.RETIRADA, "produto": self.pote.id, "sabor": "Chocolate", "quantidade": 1}
+
+    def test_encomenda_em_feriado_e_recusada(self):
+        with self.api():
+            resposta = self.client.post(reverse("encomenda"), self.dados(self.natal))
+        self.assertEqual(resposta.context["form"].errors["data_entrega"], [self.AVISO])
+        self.assertFalse(Encomenda.objects.exists())
+
+    def test_carrinho_em_feriado_e_recusado(self):
+        self.client.post(reverse("carrinho_adicionar", args=[self.pote.id]), {"quantidade": 2})
+        with self.api():
+            resposta = self.client.post(reverse("carrinho"), self.dados(self.natal))
+        self.assertEqual(resposta.context["form"].errors["data_entrega"], [self.AVISO])
+        self.assertFalse(Encomenda.objects.exists())
+
+    def test_carnaval_e_corpus_christi_tambem_bloqueiam(self):
+        for nome in ("Carnaval", "Corpus Christi"):
+            with self.subTest(nome=nome):
+                cache.clear()
+                data = date.today() + timedelta(days=30)
+                corpo = json.dumps([{"date": data.isoformat(), "name": nome, "type": "national"}]).encode()
+                with self.api(return_value=BytesIO(corpo)):
+                    resposta = self.client.post(reverse("encomenda"), self.dados(data))
+                self.assertEqual(resposta.context["form"].errors["data_entrega"],
+                                 [f"Não entregamos em feriados ({nome}). Escolha outro dia."])
+
+    def test_dia_comum_passa(self):
+        with self.api():
+            self.client.post(reverse("encomenda"), self.dados(self.natal + timedelta(days=1)))
+        self.assertEqual(Encomenda.objects.count(), 1)
+
+    def test_resposta_fica_no_cache_por_30_dias(self):
+        with self.api() as abrir, patch("loja.feriados.cache.set", wraps=cache.set) as guardar:
+            feriados_do_ano(self.natal.year)
+            feriados_do_ano(self.natal.year)
+        abrir.assert_called_once_with(f"https://brasilapi.com.br/api/feriados/v1/{self.natal.year}", timeout=3)
+        self.assertEqual(guardar.call_args.kwargs["timeout"], 30 * 24 * 60 * 60)
+
+    def test_api_fora_do_ar_nao_bloqueia_e_registra_no_log(self):
+        with self.api(side_effect=URLError("sem conexão")), self.assertLogs("loja.feriados", "WARNING"):
+            self.client.post(reverse("encomenda"), self.dados(self.natal))
+        self.assertEqual(Encomenda.objects.count(), 1)
+
+    def test_resposta_estranha_nao_bloqueia(self):
+        for corpo in (b"<html>", b'{"message": "erro"}', b"null"):
+            with self.subTest(corpo=corpo), self.api(return_value=BytesIO(corpo)), self.assertLogs("loja.feriados", "WARNING"):
+                self.assertEqual(feriados_do_ano(self.natal.year), {})
+
