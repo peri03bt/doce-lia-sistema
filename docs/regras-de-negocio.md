@@ -12,8 +12,9 @@ Regras do kit da Doce Lia (loja fictícia de doces). Cada regra cita onde vive n
 | RN07 | Bolo de festa pede 3 dias de antecedência; em maio e junho, 5 | `loja/regras.py::dias_minimos` |
 | RN03 | Doce de São João só é entregue em maio ou junho | `loja/regras.py::epoca_sao_joao`, `loja/conferir.py::erros_de_data` (usa `Produto.so_sao_joao`) |
 | RN02 | No máximo 6 bolos de festa por data de entrega; encomenda cancelada não conta | `loja/regras.py::LIMITE_FESTA_POR_DIA`, `loja/regras.py::cabe_no_dia`, `loja/models.py::bolos_de_festa_no_dia` |
+| RN11 | Não há entrega nem retirada em feriado nacional, inclusive Carnaval e Corpus Christi (lista da BrasilAPI, guardada por 30 dias). Se a API estiver fora do ar, a data passa e a falha vai para o log | `loja/feriados.py::feriados_do_ano`, `loja/conferir.py::erro_de_feriado` |
 
-As quatro são conferidas juntas em `loja/conferir.py::data_aceita`, que marca o erro no campo da data do formulário.
+Essas regras são conferidas juntas em `loja/conferir.py::data_aceita`, que marca o erro no campo da data do formulário.
 
 ## Encomenda: item e valores
 
